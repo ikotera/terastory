@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>terastory 試作 v0.2 — 統合エディタ（例題: デスノート第一部）</title>
+<style>
+:root{--fg:var(--foreground,#1f2328);--mu:var(--muted-foreground,#656d76);--bd:var(--border,#d0d7de);--cd:var(--card,#f6f8fa)}
+@media (prefers-color-scheme:dark){:root{--fg:var(--foreground,#e6edf3);--mu:var(--muted-foreground,#9198a1);--bd:var(--border,#3d444d);--cd:var(--card,#151b23)}}
+.app{color:var(--fg);font-size:13px;line-height:1.45}
+.bar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:6px}
+.bar b{font-size:15px}
+.mut{color:var(--mu);font-size:12px}
+.tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-size:12px;color:var(--fg);background:transparent;border:1px solid var(--bd);border-radius:5px;padding:1px 8px;cursor:pointer}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.on{border-color:var(--fg);font-weight:600}
+.tl{display:flex;border:1px solid var(--bd);border-radius:6px;overflow:hidden}
+.lanes{flex:0 0 98px;position:relative;border-right:1px solid var(--bd)}
+.lane-l{position:absolute;left:0;right:0;display:flex;align-items:center;padding-left:6px;font-size:12.5px;font-weight:600;box-sizing:border-box}
+.lane-l i{display:inline-block;width:4px;height:18px;margin-right:6px;border-radius:2px;flex:0 0 4px}
+.sc{flex:1 1 auto;overflow-x:auto;overflow-y:hidden}
+.ctl{display:flex;align-items:center;gap:10px;margin:6px 0 4px}
+.ctl input{flex:1 1 auto}
+.ctl span{flex:0 0 auto;font-size:12.5px;min-width:150px}
+.det{border:1px solid var(--bd);border-radius:6px;padding:5px 9px;min-height:44px;font-size:12.5px;margin-bottom:8px}
+.det .k{display:inline-block;font-weight:600;margin-right:8px}
+.det .sub{color:var(--mu)}
+.bottom{display:flex;flex-wrap:wrap;gap:10px}
+.rel{flex:0 0 380px}
+.map{flex:1 1 440px;min-width:420px}
+.ph{font-weight:600;font-size:13px;margin-bottom:2px}
+.chg{font-size:12px;color:var(--mu);line-height:1.5;min-height:54px}
+svg{display:block}
+svg text{fill:var(--fg);font-size:12px}
+svg text.mu{fill:var(--mu)}
+svg text.b{font-weight:600}
+svg .lbg{fill:var(--cd);stroke:var(--bd);stroke-width:.8}
+svg .grid{stroke:var(--bd);stroke-width:1;fill:none}
+svg .card{fill:var(--cd);stroke:var(--bd);stroke-width:1}
+svg .it{cursor:pointer}
+svg .halo{fill:none;stroke:var(--fg);stroke-width:1.6;stroke-dasharray:4 3}
+svg .cur{stroke:var(--fg);stroke-width:1.5}
+svg .curh{fill:var(--fg)}
+svg text.curt{fill:var(--cd);font-size:12px;font-weight:600}
+svg .mn{cursor:pointer}
+svg .mn.dim{opacity:.22}
+svg .me{fill:none;stroke:var(--mu);stroke-width:1.2;opacity:.55}
+svg .me.dim{opacity:.08}
+svg .me.on{stroke:var(--fg);stroke-width:2;opacity:1}
+svg .mn.on rect.card{stroke:var(--fg);stroke-width:2}
+svg .iss{fill:none;stroke:#f76b15;stroke-width:2;stroke-dasharray:3 2}
+.legend{font-size:12px;line-height:1.75;margin-top:6px;color:var(--fg)}
+.legend .k{display:inline-block;margin-right:14px;white-space:nowrap}
+.sw{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.sh{display:inline-block;width:14px;text-align:center;margin-right:4px;font-size:12px}
+.note{font-size:12px;color:var(--mu);margin-top:4px}
+</style></head>
+<body><div class="app">
+<div class="bar"><b>terastory</b><span class="mut">試作 v0.2 ・ 例題『デスノート』第一部</span>
+<span class="tools"><button class="btn" disabled title="試作では未実装">＋人物</button><button class="btn" disabled title="試作では未実装">＋出来事</button><button class="btn" disabled title="試作では未実装">＋相互作用</button><button class="btn" disabled title="試作では未実装">＋伏線</button><button class="btn" disabled title="試作では未実装">＋情報・視点</button></span>
+<span class="tools"><button class="btn on" id="bFs">伏線の線</button><button class="btn" id="bChk">整合チェック</button></span></div>
+<div class="tl"><div class="lanes" id="lanes"></div><div class="sc" id="sc"><svg id="tsvg"></svg></div></div>
+<div class="ctl"><span class="mut" style="min-width:0">時点</span><input type="range" id="rng" min="0" max="57" step="0.5"><span id="tlab"></span></div>
+<div class="det" id="det"></div>
+<div class="bottom">
+<div class="rel"><div class="ph" id="rlab">関係図</div><svg id="rsvg" width="380" height="300" viewBox="0 0 380 300"></svg><div class="chg" id="rchg"></div></div>
+<div class="map" id="mapbox"><div class="ph">テーマ・シンボル・出来事・法則のマップ</div><svg id="msvg" height="430"></svg></div>
+</div>
+<div class="legend" id="legend"></div>
+<div class="note">試作の操作：タイムライン上部の帯をドラッグするか下のスライダーで時点を動かすと関係図が切り替わる。項目をクリックすると詳細とマップの関連が強調される。マップの出来事をクリックするとタイムラインのその時点へ移る。巻の区切りと出来事の位置は概略、象徴の意味づけの一部は解釈（点線）。</div>
+</div>
+<script>
+(function(){
+'use strict';
+var NS='http://www.w3.org/2000/svg';
+function el(tag,at,par){var e=document.createElementNS(NS,tag);for(var k in at){if(at[k]!=null)e.setAttribute(k,at[k]);}if(par)par.appendChild(e);return e;}
+function tx(par,x,y,s,cls,anchor){var e=el('text',{x:x,y:y,'class':cls||null,'text-anchor':anchor||null},par);e.textContent=s;return e;}
+function fit(e,max){var l=e.getComputedTextLength();if(!l){var str=e.textContent||'';l=0;for(var i=0;i<str.length;i++){l+=str.charCodeAt(i)>255?12:7;}}if(l>max){e.setAttribute('textLength',max);e.setAttribute('lengthAdjust','spacingAndGlyphs');return max;}return l;}
+function rgba(h,a){var n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
+
+/* ---------------- データ ---------------- */
+var SLOT=112,X0=24,HEAD=46,MAXT=57;
+var LANES=[{id:'reader',n:'読者',c:'#d29922',h:46,bg:.08},{id:'narr',n:'ナレーション',c:'#8b949e',bg:.06},
+{id:'light',n:'月',c:'#e5484d'},{id:'L',n:'L',c:'#3e63dd'},{id:'misa',n:'ミサ',c:'#d6409f'},{id:'rem',n:'レム',c:'#12a594'},
+{id:'ryuk',n:'リューク',c:'#978365'},{id:'soichiro',n:'父・総一郎',c:'#6e56cf'},{id:'watari',n:'ワタリ',c:'#7d8590'},
+{id:'fbi',n:'FBI・ナオミ',c:'#ab6400'},{id:'higuchi',n:'火口',c:'#65a30d'}];
+var APPEAR={ryuk:0,light:1,L:7,soichiro:9,watari:9,fbi:11,misa:24.5,rem:24.5,higuchi:39};
+var DEATH={fbi:17,higuchi:46,watari:52,L:53,rem:54};
+var KST=[[0,7.5,'起'],[7.5,34.5,'承'],[34.5,45.5,'転'],[45.5,57.6,'結']];
+var VOL=[0,20.5,26.5,33.5,38.5,42.5,47.5,57.6];
+var RT={'敵対':{c:'#e5484d',w:2.2},'殺害':{c:'#e5484d',w:3.4},'疑い':{c:'#f76b15',w:2,d:'6 4'},'協力':{c:'#30a46c',w:2.2},
+'恋慕':{c:'#d6409f',w:2.2},'利用':{c:'#0090ff',w:2},'脅し':{c:'#d29922',w:2,d:'3 3'},'傍観':{c:'#8b949e',w:1.6,d:'2 4'},'接触':{c:'#8b949e',w:1.8}};
+var FSC='#8e4ec6';
+var INF={irony:['#f76b15',1,'劇的アイロニー（読者は知り、人物は知らない）'],reveal:['#0090ff',1,'読者への開示'],surprise:['#e5484d',1,'サプライズ（伏せていた情報の開示）'],
+withheld:['#8b949e',0,'読者に伏せる'],unaware:['#8b949e',0,'人物は知らない'],suspect:['#f76b15',0,'人物は疑うだけ']};
+var IT=[
+{id:'i0',k:'ev',t:0,lane:'ryuk',s:'ノートを落とす',x:'退屈した死神リュークが、人間界にデスノートを落とす。'},
+{id:'i_pick',k:'ev',t:1,lane:'light',s:'ノートを拾う',x:'高校生の夜神月が校庭でノートを拾う。'},
+{id:'p1',k:'pov',t:2,lane:'light',s:'月の視点',x:'第1話は月の視点で語られ、読者は月の内面に寄り添う。'},
+{id:'n1',k:'ev',t:2,lane:'narr',s:'掟の提示',x:'ノートの使い方（掟）が、各話の扉などで読者に示される。'},
+{id:'i_judge',k:'ev',t:3,lane:'light',s:'犯罪者を裁く',x:'月は報道で知った犯罪者の名前を次々に書き込む。'},
+{id:'n2',k:'ev',t:3,lane:'narr',s:'心臓麻痺が続発',x:'世界中で犯罪者が心臓麻痺で死に始める。'},
+{id:'i_meet',k:'ix',t:4,a:'ryuk',b:'light',rt:'傍観',s:'死神と対面',x:'リュークが月の前に現れる。ノートに触れた者には死神が見える。リュークはどちらの味方もしないと告げる。'},
+{id:'r1',k:'info',kind:'irony',t:4,lane:'reader',s:'月の正体を知る',x:'読者は最初から月がキラだと知っている。以後の捜査は謎解きではなくサスペンスとして働く。'},
+{id:'f5s',k:'fs',t:5,lane:'ryuk',s:'名前は俺が書く',x:'リューク「お前が死ぬ時は、俺がお前の名前をノートに書く」。'},
+{id:'f6s',k:'fs',t:6,lane:'ryuk',s:'リンゴ切れで苦悶',x:'リュークは人間界のリンゴが切れると禁断症状を起こす。'},
+{id:'n3',k:'ev',t:6,lane:'narr',s:'キラ信奉が広がる',x:'ネットで救世主「キラ」を崇める声が広がる。'},
+{id:'n4',k:'ev',t:7,lane:'narr',s:'ICPOがLに依頼',x:'ICPO（国際刑事警察機構）が、正体不明の名探偵Lに捜査を依頼する。'},
+{id:'p2',k:'pov',t:7,lane:'L',s:'Lの視点',x:'Lが登場し、語りの視点が捜査側にも移る。以後、月とLの視点が交互に現れる。'},
+{id:'i_taylor',k:'ix',t:8,a:'L',b:'light',rt:'敵対',s:'テイラー中継',x:'Lは身代わりの死刑囚をテレビに出してキラに殺させ、キラが関東にいると突き止めて宣戦布告する。'},
+{id:'i9',k:'ix',t:9,a:'L',b:'soichiro',rt:'協力',s:'捜査本部',x:'日本警察に捜査本部が置かれ、月の父・夜神総一郎が本部長としてLと組む。'},
+{id:'e9',k:'ev',t:9,lane:'watari',s:'Lの窓口',x:'ワタリがLの代理人として警察との窓口になる。'},
+{id:'i10',k:'ix',t:10,a:'light',b:'soichiro',rt:'利用',s:'資料を盗み見',x:'月は父のパソコンから捜査情報を盗み見て、警察の動きを先読みする。'},
+{id:'i11',k:'ix',t:11,a:'fbi',b:'light',rt:'疑い',s:'レイが尾行',x:'FBI（米連邦捜査局）の捜査官レイ・ペンバーが月を尾行する。'},
+{id:'f1s',k:'fs',t:12,lane:'light',s:'財布に切れ端',x:'月はノートの切れ端を財布に忍ばせてバスジャック犯を操り、レイに身分を明かさせる。切れ端でも効くことが示される。'},
+{id:'i_fbi',k:'ix',t:13,a:'light',b:'fbi',rt:'殺害',s:'FBI12人殺害',x:'月はレイを操り、日本に入ったFBI捜査官12人全員を殺す。'},
+{id:'n5',k:'ev',t:14,lane:'narr',s:'FBI撤収',x:'FBIが日本から撤収し、捜査本部からも離脱者が出る。'},
+{id:'i15',k:'ix',t:15,a:'fbi',b:'light',rt:'疑い',s:'ナオミが接触',x:'レイの婚約者で元FBIの南空ナオミが、独自の推理を月に話してしまう。'},
+{id:'r2',k:'info',kind:'irony',t:16,lane:'reader',s:'月の殺意を知る',x:'読者は、月がナオミを殺そうとしていると知っている。'},
+{id:'r2b',k:'info',kind:'unaware',t:16,lane:'fbi',s:'ナオミは知らず',x:'ナオミは目の前の青年がキラだと気づいていない。'},
+{id:'a1',k:'asym',t:16,a:'reader',b:'fbi',s:'ナオミは知らない',x:'劇的アイロニー：読者は知り、ナオミは知らない。会話の緊張はここから生まれる。'},
+{id:'i_naomi',k:'ix',t:17,a:'light',b:'fbi',rt:'殺害',s:'ナオミ殺害',x:'月はナオミに本名を明かさせ、行方不明のまま自殺させる。'},
+{id:'i18',k:'ix',t:18,a:'L',b:'light',rt:'疑い',s:'監視カメラ',x:'Lは夜神家に監視カメラと盗聴器を仕掛ける。'},
+{id:'i_apple',k:'ix',t:19,a:'ryuk',b:'light',rt:'接触',s:'死角を探す',x:'月はリンゴを条件に、リュークにカメラの死角を探させる。'},
+{id:'f6p',k:'fp',t:20,lane:'ryuk',s:'リンゴが取引に',x:'リンゴ中毒の設定が、カメラ探しの取引材料として回収される。'},
+{id:'i_iamL',k:'ix',t:21,a:'L',b:'light',rt:'疑い',s:'「私はL」',x:'大学の入学式で、Lは竜崎と名乗って月に近づき「私はLです」と明かす。'},
+{id:'r3',k:'info',kind:'irony',t:22,lane:'reader',s:'月=キラと知る',x:'読者は答えを知っている。'},
+{id:'r3b',k:'info',kind:'suspect',t:22,lane:'L',s:'疑うが確証なし',x:'Lは月を疑うが確証がない。'},
+{id:'a2',k:'asym',t:22,a:'reader',b:'L',s:'Lは疑うだけ',x:'情報の非対称：読者は知り、Lは疑うだけ。頭脳戦の緊張の源になる。'},
+{id:'i_tennis',k:'ix',t:23,a:'L',b:'light',rt:'疑い',s:'テニス対決',x:'テニスの試合と喫茶店での会話で、互いの手を読み合う。'},
+{id:'n6',k:'ev',t:24,lane:'narr',s:'第二のキラ出現',x:'さくらTVに「第二のキラ」からのビデオテープが届き、放送される。'},
+{id:'p3',k:'pov',t:25,lane:'misa',s:'ミサの視点',x:'第二のキラ・弥海砂の視点が加わる。'},
+{id:'r4',k:'info',kind:'reveal',t:25,lane:'reader',s:'第二のキラ=ミサ',x:'読者には、第二のキラの正体がミサだと早めに明かされる。'},
+{id:'e26',k:'ev',t:26,lane:'soichiro',s:'TV局へ突入',x:'総一郎は放送を止めるため、車でさくらTVに突入する。'},
+{id:'i_misa',k:'ix',t:27,a:'misa',b:'light',rt:'恋慕',s:'月を特定',x:'死神の目を持つミサが月をキラと見抜き、自宅に押しかけて協力を申し出る。'},
+{id:'i28',k:'ix',t:28,a:'rem',b:'misa',rt:'恋慕',s:'ミサを守る',x:'死神レムはミサに好意を持ち、彼女を守ろうとする。'},
+{id:'i29',k:'ix',t:29,a:'rem',b:'light',rt:'脅し',s:'月を脅す',x:'レム「ミサを不幸にしたら、お前を殺す」。'},
+{id:'f2s',k:'fs',t:30,lane:'rem',s:'ジェラスの話',x:'死神ジェラスは人間のミサを救うために人を殺し、灰になって死んだ。人の寿命を延ばすために殺した死神は死ぬ。'},
+{id:'i31',k:'ix',t:31,a:'light',b:'misa',rt:'利用',s:'ミサを利用',x:'月は恋人を装い、ミサの目を利用しようとする。'},
+{id:'i32',k:'ix',t:32,a:'L',b:'misa',rt:'疑い',s:'ミサを拘束',x:'Lは第二のキラの容疑でミサを拘束する。'},
+{id:'f4s',k:'fs',t:33,lane:'light',s:'ノートを埋める',x:'月はノートを森に埋めさせ、後で記憶を取り戻す手段を残す。'},
+{id:'f3s',k:'fs',t:34,lane:'light',s:'偽の掟',hidden:1,x:'月はリュークに偽の掟（13日書かないと持ち主は死ぬ等）をノートに書かせる。この時点では読者にも明かされない。'},
+{id:'i_confine',k:'ix',t:35,a:'light',b:'L',rt:'敵対',s:'自ら監禁',x:'月は自分から監禁を申し出て、疑いを晴らす計画に入る。'},
+{id:'e36',k:'ev',t:36,lane:'light',s:'記憶を失う',x:'月はノートの所有権を放棄し、キラとしての記憶を失う。'},
+{id:'e36b',k:'ev',t:36,lane:'misa',s:'記憶を失う',x:'ミサも所有権を放棄し、記憶を失う。'},
+{id:'r5',k:'info',kind:'withheld',t:37,lane:'reader',s:'計画は伏せる',x:'月の計画の中身は読者にも伏せられる。'},
+{id:'r5b',k:'info',kind:'unaware',t:37,lane:'light',s:'本人も知らない',x:'記憶を失った月は、自分の計画を知らない。'},
+{id:'a3',k:'asym',t:37,a:'reader',b:'light',s:'読者も月も知らない',x:'読者と月が同じ「知らない」位置に立つ。後の開示がサプライズになる。'},
+{id:'i_cuffs',k:'ix',t:38,a:'light',b:'L',rt:'協力',s:'手錠の共同捜査',x:'解放された月はLと手錠でつながり、本気でキラを追う。Lは疑いを解かない。'},
+{id:'i39',k:'ix',t:39,a:'ryuk',b:'higuchi',rt:'傍観',s:'ヨツバへ',x:'リュークはノートの移動に付いて行き、ヨツバ社員の側にいる。'},
+{id:'i40',k:'ix',t:40,a:'rem',b:'higuchi',rt:'利用',s:'ノートを渡す',x:'月の計画どおり、レムがノートをヨツバの人間に渡す。'},
+{id:'n7',k:'ev',t:41,lane:'narr',s:'第三のキラ',x:'ヨツバに有利な死が続き、第三のキラの存在が浮かぶ。'},
+{id:'p4',k:'pov',t:41,lane:'higuchi',s:'ヨツバ会議',x:'ヨツバの重役会議の場面が描かれ、読者は犯人側を先に知る。'},
+{id:'i42',k:'ix',t:42,a:'misa',b:'higuchi',rt:'利用',s:'火口を探る',x:'ミサは婚約を装い、火口がキラだという証拠を引き出す。'},
+{id:'i43',k:'ix',t:43,a:'L',b:'higuchi',rt:'疑い',s:'ヨツバ監視',x:'捜査本部はヨツバを監視し、火口を絞り込む。'},
+{id:'i44',k:'ix',t:44,a:'soichiro',b:'higuchi',rt:'敵対',s:'火口を逮捕',x:'追い詰められた火口を捜査本部が逮捕する。'},
+{id:'i_recover',k:'ev',t:45,lane:'light',s:'記憶回復',x:'押収したノートに触れた月が記憶を取り戻す。「計画通り」。'},
+{id:'r6',k:'info',kind:'surprise',t:45,lane:'reader',s:'計画を回想で開示',resolves:'r5',x:'回想で月の計画の全体が読者に明かされる。'},
+{id:'i_higuchi',k:'ix',t:46,a:'light',b:'higuchi',rt:'殺害',s:'火口を殺害',x:'月は腕時計に隠したノートの切れ端で火口を殺す。'},
+{id:'f1p',k:'fp',t:47,lane:'light',s:'腕時計の切れ端',x:'切れ端でも効くという設定が、腕時計の仕掛けとして回収される。'},
+{id:'f4p',k:'fp',t:48,lane:'misa',s:'ノートを掘出す',x:'記憶のないミサが埋めたノートを掘り出し、記憶を取り戻す。'},
+{id:'e49',k:'ev',t:49,lane:'L',s:'13日ルール検証',x:'Lはノートの「13日ルール」を疑い、試して確かめようとする。'},
+{id:'r7',k:'info',kind:'reveal',t:49,lane:'reader',s:'13日ルールは偽',x:'読者はここで13日ルールが偽だと知る。'},
+{id:'f3p',k:'fp',t:50,lane:'L',s:'嫌疑が晴れる',x:'偽の掟のため、月とミサの嫌疑は晴れたとされる。Lは検証で崩そうとする。'},
+{id:'i51',k:'ix',t:51,a:'light',b:'rem',rt:'利用',s:'レムを追込む',x:'月は、ミサを守るにはLを殺すしかない状況へレムを追い込む。'},
+{id:'i52',k:'ix',t:52,a:'rem',b:'watari',rt:'殺害',s:'ワタリを殺害',x:'レムはまずワタリを殺す。'},
+{id:'i_rem',k:'ix',t:53,a:'rem',b:'L',rt:'殺害',s:'Lを殺害',x:'レムがLの名前を書く。'},
+{id:'f2p',k:'fp',t:54,lane:'rem',s:'灰になる',x:'人間を救うために殺した死神は死ぬ。レムは灰になって消える。'},
+{id:'e55',k:'ev',t:55,lane:'light',s:'勝利の笑み',x:'倒れるLを抱きとめ、月は勝ち誇った笑みを見せる。'},
+{id:'p5',k:'pov',t:56,lane:'light',s:'月の視点',x:'第一部は月の勝利の視点で閉じる。'},
+{id:'n8',k:'ev',t:57,lane:'narr',s:'第二部へ',x:'物語は約5年後の第二部へ移る。'}];
+var FS=[
+{id:'F1',a:'f1s',b:'f1p',yl:['light','top'],lt:26,s:'切れ端でも効く'},
+{id:'F2',a:'f2s',b:'f2p',yl:['rem','bot'],lt:37,s:'人を救う死神は死ぬ'},
+{id:'F3',a:'f3s',b:'f3p',yl:['L','bot'],lt:44.5,s:'偽の掟が効く',hidden:1},
+{id:'F4',a:'f4s',b:'f4p',yl:['misa','bot'],lt:37,s:'埋めたノート'},
+{id:'F5',a:'f5s',b:null,yl:['ryuk','bot'],lt:14,s:'第二部で回収'},
+{id:'F6',a:'f6s',b:'f6p',yl:['ryuk','top'],lt:12,s:'リンゴ中毒'}];
+var REL=[
+[4,'ryuk','light','傍観','持ち主を観察する'],[8,'L','light','敵対','中継で宣戦布告'],[8,'light','L','敵対','Lを殺すと決める'],
+[9,'L','soichiro','協力','捜査本部'],[9,'watari','L','協力','Lの代理人'],[10,'light','soichiro','利用','捜査資料を盗む'],[10,'soichiro','light','協力','息子を信頼'],
+[11,'fbi','light','疑い','レイが尾行'],[13,'light','fbi','殺害','FBI12人を殺害'],[15,'fbi','light','疑い','ナオミが接触'],[17,'light','fbi','殺害','ナオミを自殺させる'],
+[18,'L','light','疑い','監視カメラ'],[19,'light','ryuk','利用','リンゴで協力させる'],[21,'L','light','疑い','正体を明かして接近'],[23,'L','light','疑い','友人を装う頭脳戦'],
+[27,'misa','light','恋慕','崇拝し尽くす'],[28,'rem','misa','恋慕','ミサを守る'],[29,'rem','light','脅し','ミサを不幸にすれば殺す'],
+[31,'light','misa','利用','恋人を装い目を利用'],[32,'L','misa','疑い','第二のキラ容疑で拘束'],[35,'light','L','敵対','監禁で疑いを晴らす作戦'],
+[36,'light','misa','協力','記憶なし・恋人として扱う'],[36,'light','ryuk','なし','所有権を放棄'],[36,'ryuk','light','傍観','記憶のない元の持ち主'],
+[38,'light','L','協力','記憶なし・手錠で共同捜査'],[38,'L','light','疑い','手錠で監視を続ける'],
+[39,'ryuk','light','なし','ノートと共に離れる'],[39,'ryuk','higuchi','傍観','ノートに付いていく'],[40,'rem','higuchi','利用','ノートを渡す（月の計画）'],
+[42,'misa','higuchi','利用','婚約を装い探る'],[43,'L','higuchi','疑い','ヨツバ監視'],[44,'soichiro','higuchi','敵対','逮捕'],
+[45,'light','L','敵対','記憶回復・再び殺意'],[45,'ryuk','light','傍観','月の元へ戻る'],[45,'ryuk','higuchi','なし','火口から離れる'],
+[46,'light','higuchi','殺害','切れ端で殺害'],[48,'light','misa','利用','記憶回復・再び利用'],[51,'light','rem','利用','Lを殺すよう追い込む'],
+[52,'rem','watari','殺害','ワタリを殺害'],[53,'rem','L','殺害','ミサを守るため']];
+var GPOS={ryuk:[50,48],fbi:[190,42],watari:[330,42],light:[175,150],L:[318,122],misa:[52,168],rem:[66,262],higuchi:[195,264],soichiro:[322,240]};
+var GN={light:'月',L:'L',misa:'ミサ',rem:'レム',ryuk:'リューク',soichiro:'総一郎',watari:'ワタリ',fbi:'FBI・ナオミ',higuchi:'火口'};
+var MN=[
+{id:'T1',c:0,s:'正義の相克',col:'#3e63dd'},{id:'T2',c:0,s:'神を名乗る傲慢',col:'#e5484d'},{id:'T3',c:0,s:'頭脳戦の遊戯',col:'#d29922'},{id:'T4',c:0,s:'退屈',col:'#12a594'},{id:'T5',c:0,s:'献身と利用',col:'#d6409f'},
+{id:'S1',c:1,s:'リンゴ'},{id:'S2',c:1,s:'デスノート'},{id:'S3',c:1,s:'「新世界の神」'},{id:'S4',c:1,s:'テニス・対局'},{id:'S5',c:1,s:'手錠'},{id:'S6',c:1,s:'月とL（光と影）'},{id:'S7',c:1,s:'レムの灰'},{id:'S8',c:1,s:'死神界の荒廃'},
+{id:'E1',c:2,s:'ノートを拾う',ref:'i_pick'},{id:'E2',c:2,s:'犯罪者を裁く',ref:'i_judge'},{id:'E3',c:2,s:'テイラー中継',ref:'i_taylor'},{id:'E4',c:2,s:'FBI12人殺害',ref:'i_fbi'},{id:'E5',c:2,s:'ナオミ殺害',ref:'i_naomi'},
+{id:'E6',c:2,s:'死角を探す',ref:'i_apple'},{id:'E7',c:2,s:'「私はL」',ref:'i_iamL'},{id:'E8',c:2,s:'テニス対決',ref:'i_tennis'},{id:'E9',c:2,s:'月を特定',ref:'i_misa'},{id:'E10',c:2,s:'自ら監禁',ref:'i_confine'},
+{id:'E11',c:2,s:'手錠の共同捜査',ref:'i_cuffs'},{id:'E12',c:2,s:'記憶回復',ref:'i_recover'},{id:'E13',c:2,s:'火口を殺害',ref:'i_higuchi'},{id:'E14',c:2,s:'嫌疑が晴れる',ref:'f3p'},{id:'E15',c:2,s:'Lを殺害',ref:'i_rem'},
+{id:'R1',c:3,s:'名前と顔で死ぬ'},{id:'R2',c:3,s:'死因なし→心臓麻痺'},{id:'R3',c:3,s:'死の状況を操る'},{id:'R4',c:3,s:'切れ端も有効'},{id:'R5',c:3,s:'触れて死神が見える'},
+{id:'R6',c:3,s:'目の取引'},{id:'R7',c:3,s:'放棄で記憶喪失'},{id:'R8',c:3,s:'救うと死神は死ぬ'},{id:'R9',c:3,s:'【偽】13日ルール',fake:1},{id:'R10',c:3,s:'【偽】焼くと全員死ぬ',fake:1}];
+var ME=[['T1','S2'],['T1','S6',1],['T2','S3'],['T2','S2'],['T3','S4'],['T3','S5'],['T3','S6',1],['T4','S8'],['T4','S1',1],['T5','S7'],['T5','S5',1],
+['S8','E1'],['S2','E1'],['S2','E2'],['S3','E2'],['S2','E4'],['S1','E6'],['S4','E8'],['S4','E7'],['S6','E7',1],['S5','E11'],['S3','E12'],['S7','E15'],
+['T1','E3'],['T5','E9'],['T5','E10'],['T3','E14'],['T2','E5'],
+['E1','R5'],['E1','R1'],['E2','R1'],['E2','R2'],['E3','R1'],['E4','R3'],['E5','R3'],['E6','R5'],['E9','R6'],['E10','R7'],['E11','R7'],['E12','R7'],['E12','R5'],
+['E13','R4'],['E14','R9'],['E14','R10'],['E15','R8']];
+var MCOLS=['テーマ','シンボル・隠喩','相互作用・出来事','法則'];
+
+var LB={},ITB={},MB={},FSB={};
+LANES.forEach(function(l,i){LB[l.id]=l;});IT.forEach(function(i){ITB[i.id]=i;});MN.forEach(function(n){MB[n.id]=n;});FS.forEach(function(f){FSB[f.id]=f;});
+var y=HEAD;LANES.forEach(function(l,i){l.i=i;l.h=l.h||40;l.y0=y;l.cy=y+l.h/2;y+=l.h;});var TH=y;
+function X(t){return X0+t*SLOT;}
+function volOf(t){for(var i=0;i<VOL.length-1;i++){if(t<VOL[i+1])return i+1;}return 7;}
+function actOf(t){for(var i=0;i<KST.length;i++){if(t<KST[i][1])return KST[i][2];}return '結';}
+function when(t){return 't='+t+'（'+volOf(t)+'巻・'+actOf(t)+'）';}
+function bY(l,side){var L=LB[l];return side==='top'?L.y0:L.y0+L.h;}
+function midY(a,b){var ia=LB[a].i,ib=LB[b].i,lo=Math.min(ia,ib),hi=Math.max(ia,ib);if(hi-lo===1)return LANES[hi].y0;var m=(LB[a].cy+LB[b].cy)/2,best=null;for(var k=lo+1;k<hi;k++){var c=LANES[k].cy;if(best===null||Math.abs(c-m)<Math.abs(best-m))best=c;}return best;}
+
+/* ---------------- タイムライン ---------------- */
+var tsvg=document.getElementById('tsvg'),sc=document.getElementById('sc');
+var TW=X(MAXT)+SLOT*1.3;
+tsvg.setAttribute('width',TW);tsvg.setAttribute('height',TH);tsvg.setAttribute('viewBox','0 0 '+TW+' '+TH);
+var defs=el('defs',{},tsvg);
+function mk(id,c){var m=el('marker',{id:id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:9,markerHeight:9,markerUnits:'userSpaceOnUse',orient:'auto-start-reverse'},defs);el('path',{d:'M0,1L10,5L0,9z',style:'fill:'+c},m);}
+var cols={};Object.keys(RT).forEach(function(k){cols[RT[k].c]=1;});cols[FSC]=1;cols['#8b949e']=1;
+Object.keys(cols).forEach(function(c){mk('m'+c.slice(1),c);});
+var lanesDiv=document.getElementById('lanes');lanesDiv.style.height=TH+'px';
+var hd=document.createElement('div');hd.className='lane-l';hd.style.top='0px';hd.style.height=HEAD+'px';hd.style.fontWeight='400';hd.style.color='var(--mu)';hd.textContent='時間 →';lanesDiv.appendChild(hd);
+LANES.forEach(function(l){var d=document.createElement('div');d.className='lane-l';d.style.top=l.y0+'px';d.style.height=l.h+'px';d.style.borderTop='1px solid var(--bd)';
+ var i=document.createElement('i');i.style.background=l.c;d.appendChild(i);d.appendChild(document.createTextNode(l.n));if(l.bg)d.style.background=rgba(l.c,l.bg);lanesDiv.appendChild(d);});
+var gBg=el('g',{},tsvg),gFs=el('g',{},tsvg),gV=el('g',{},tsvg),gN=el('g',{},tsvg),gIss=el('g',{},tsvg),gSel=el('g',{},tsvg),gCur=el('g',{'pointer-events':'none'},tsvg);
+// 背景
+KST.forEach(function(k){el('rect',{x:X(k[0])+1,y:3,width:X(k[1])-X(k[0])-2,height:18,rx:3,'class':'card'},gBg);tx(gBg,X(k[0])+8,16,k[2],'b');});
+for(var v=0;v<VOL.length-1;v++){var vx=X(VOL[v]);el('line',{x1:vx,y1:24,x2:vx,y2:TH,'class':'grid',style:'stroke-dasharray:2 4'},gBg);tx(gBg,vx+6,39,(v+1)+'巻','mu');}
+LANES.forEach(function(l){if(l.bg)el('rect',{x:0,y:l.y0,width:TW,height:l.h,style:'fill:'+rgba(l.c,l.bg)},gBg);el('line',{x1:0,y1:l.y0,x2:TW,y2:l.y0,'class':'grid'},gBg);
+ if(APPEAR[l.id]!=null){var a=X(APPEAR[l.id]),e=DEATH[l.id]!=null?X(DEATH[l.id]):TW;el('line',{x1:a,y1:l.cy,x2:e,y2:l.cy,style:'stroke:'+l.c+';stroke-width:2;opacity:.35'},gBg);
+  if(DEATH[l.id]!=null){var dx=e+14;el('path',{d:'M'+(dx-5)+','+(l.cy-5)+'L'+(dx+5)+','+(l.cy+5)+'M'+(dx-5)+','+(l.cy+5)+'L'+(dx+5)+','+(l.cy-5),style:'stroke:'+l.c+';stroke-width:2'},gBg);}}});
+el('line',{x1:0,y1:HEAD,x2:TW,y2:HEAD,'class':'grid'},gBg);
+function chip(par,x,y,s,max,bold){var g=el('g',{},par);var r=el('rect',{x:x,y:y-9,height:18,rx:3,'class':'lbg'},g);var t=tx(g,x+4,y+4,s,bold?'b':null);var w=fit(t,max||96);r.setAttribute('width',w+8);return g;}
+var GRP={};
+// 伏線の線
+FS.forEach(function(f){var A=ITB[f.a],B=f.b?ITB[f.b]:null;var g=el('g',{'class':'it','data-id':f.id},gFs);
+ var x1=X(A.t),y1=LB[A.lane].cy,yb=bY(f.yl[0],f.yl[1]),x2=B?X(B.t):TW-12,y2=B?LB[B.lane].cy:yb;
+ var st='stroke:'+FSC+';stroke-width:2;fill:none'+(f.hidden||!B?';stroke-dasharray:6 4':'');
+ var d='M'+x1+','+y1+'L'+x1+','+yb+'L'+x2+','+yb+(B?'L'+x2+','+y2:'');
+ el('path',{d:d,style:'stroke:transparent;stroke-width:10;fill:none'},g);
+ var lx=X(f.lt)-SLOT*0.42;var c=chip(g,lx,yb,f.s,92);c.querySelector('text').style.fill=FSC;var cw2=+c.querySelector('rect').getAttribute('width');
+ var d1='M'+x1+','+y1+'L'+x1+','+yb+'L'+(lx-3)+','+yb,d2='M'+(lx+cw2+3)+','+yb+'L'+x2+','+yb+(B?'L'+x2+','+y2:'');
+ el('path',{d:d1,style:st},g);el('path',{d:d2,style:st,'marker-end':B?null:'url(#m8e4ec6)'},g);c.querySelector('rect').style.stroke=FSC;
+ GRP[f.id]={g:g,ax:X(f.lt),ay:yb};});
+// 縦のエッジ（相互作用・情報の非対称）
+IT.forEach(function(it){if(it.k!=='ix'&&it.k!=='asym')return;var g=el('g',{'class':'it','data-id':it.id},gV);
+ var x=X(it.t),ya=LB[it.a].cy,yb2=LB[it.b].cy,dir=yb2>ya?1:-1;
+ var col,st;if(it.k==='ix'){var r=RT[it.rt];col=r.c;st='stroke:'+col+';stroke-width:'+r.w+(r.d?';stroke-dasharray:'+r.d:'');}else{col='#8b949e';st='stroke:#8b949e;stroke-width:1.6;stroke-dasharray:2 3';}
+ el('line',{x1:x,y1:ya,x2:x,y2:yb2,style:'stroke:transparent;stroke-width:12'},g);
+ el('line',{x1:x,y1:ya+dir*4,x2:x,y2:yb2-dir*6,style:st,'marker-end':it.k==='ix'?'url(#m'+col.slice(1)+')':null},g);
+ if(it.k==='ix'){el('circle',{cx:x,cy:ya,r:4,style:'fill:'+LB[it.a].c},g);}
+ var ly=midY(it.a,it.b);var onLane=LANES.some(function(l){return l.cy===ly;});if(onLane)ly-=9;chip(g,x+5,ly,it.s,98,it.k==='ix');GRP[it.id]={g:g,ax:x,ay:ly};});
+// レーン上のノード
+function tri(x,y,up){return up?'M'+x+','+(y-6)+'L'+(x+6)+','+(y+5)+'L'+(x-6)+','+(y+5)+'z':'M'+x+','+(y+6)+'L'+(x+6)+','+(y-5)+'L'+(x-6)+','+(y-5)+'z';}
+IT.forEach(function(it){if(it.k==='ix'||it.k==='asym')return;var l=LB[it.lane],x=X(it.t),cy=l.cy;var g=el('g',{'class':'it','data-id':it.id},gN);
+ el('rect',{x:x-8,y:cy-10,width:SLOT-10,height:20,style:'fill:transparent'},g);
+ if(it.k==='ev')el('circle',{cx:x,cy:cy,r:5.5,style:'fill:'+l.c},g);
+ else if(it.k==='fs')el('path',{d:'M'+x+','+(cy-7)+'L'+(x+7)+','+cy+'L'+x+','+(cy+7)+'L'+(x-7)+','+cy+'z','class':'lbg',style:'stroke:'+FSC+';stroke-width:2'+(it.hidden?';stroke-dasharray:3 2':'')},g);
+ else if(it.k==='fp')el('path',{d:'M'+x+','+(cy-7)+'L'+(x+7)+','+cy+'L'+x+','+(cy+7)+'L'+(x-7)+','+cy+'z',style:'fill:'+FSC},g);
+ else if(it.k==='pov')el('rect',{x:x-5,y:cy-5,width:10,height:10,'class':'lbg',style:'stroke:'+l.c+';stroke-width:2'},g);
+ else if(it.k==='info'){var f=INF[it.kind];el('path',{d:tri(x,cy,it.kind!=='unaware'),'class':f[1]?null:'lbg',style:f[1]?'fill:'+f[0]:'stroke:'+f[0]+';stroke-width:1.8'},g);}
+ var lt2=tx(g,x+9,cy-5,it.s,null);fit(lt2,94);GRP[it.id]={g:g,ax:x,ay:cy};});
+// 時点カーソル
+var cur=0;
+function drawCursor(){gCur.innerHTML='';var x=X(cur);el('line',{x1:x,y1:22,x2:x,y2:TH,'class':'cur'},gCur);el('rect',{x:x-24,y:23,width:48,height:20,rx:4,'class':'curh'},gCur);tx(gCur,x,37,'t='+cur,'curt','middle');}
+function reveal(t){var x=X(t);if(x<sc.scrollLeft+70||x>sc.scrollLeft+sc.clientWidth-70)sc.scrollLeft=x-sc.clientWidth/2;}
+var rng=document.getElementById('rng');
+function setCursor(t,scroll){cur=Math.max(0,Math.min(MAXT,Math.round(t*2)/2));rng.value=cur;drawCursor();document.getElementById('tlab').textContent=when(cur);drawRel();if(scroll)reveal(cur);}
+rng.addEventListener('input',function(){setCursor(parseFloat(rng.value),true);});
+var drag=false;
+function tAt(ev){var r=tsvg.getBoundingClientRect();return (ev.clientX-r.left-X0)/SLOT;}
+tsvg.addEventListener('pointerdown',function(ev){var r=tsvg.getBoundingClientRect();if(ev.clientY-r.top<HEAD){drag=true;tsvg.setPointerCapture(ev.pointerId);setCursor(tAt(ev),false);}});
+tsvg.addEventListener('pointermove',function(ev){if(drag)setCursor(tAt(ev),false);});
+tsvg.addEventListener('pointerup',function(){drag=false;});
+tsvg.addEventListener('click',function(ev){var g=ev.target.closest('[data-id]');if(g){select(g.getAttribute('data-id'),false);return;}var r=tsvg.getBoundingClientRect();if(ev.clientY-r.top>=HEAD)setCursor(tAt(ev),false);});
+document.getElementById('bFs').addEventListener('click',function(){var on=this.classList.toggle('on');gFs.style.display=on?'':'none';});
+
+/* ---------------- 関係図（UI1） ---------------- */
+var rsvg=document.getElementById('rsvg');
+function relState(t){var st={};REL.forEach(function(r){if(r[0]<=t){var k=r[1]+'>'+r[2],p=st[k];st[k]={a:r[1],b:r[2],ty:r[3],lab:r[4],t:r[0],prev:p?p.ty:null};}});return st;}
+function drawRel(){var t=cur;rsvg.innerHTML='';var d=el('defs',{},rsvg);
+ Object.keys(RT).forEach(function(k){var m=el('marker',{id:'r'+RT[k].c.slice(1),viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:8,markerHeight:8,markerUnits:'userSpaceOnUse',orient:'auto'},d);el('path',{d:'M0,1L10,5L0,9z',style:'fill:'+RT[k].c},m);});
+ document.getElementById('rlab').textContent='関係図　'+when(t);
+ var vis=function(id){return APPEAR[id]!=null&&APPEAR[id]<=t;},dead=function(id){return DEATH[id]!=null&&DEATH[id]<=t;};
+ var st=relState(t),gE=el('g',{},rsvg),gL=el('g',{},rsvg),gNd=el('g',{},rsvg);
+ Object.keys(st).forEach(function(k){var s=st[k];if(s.ty==='なし'||!vis(s.a)||!vis(s.b))return;
+  var recent=s.t>t-4,fade=(dead(s.a)||dead(s.b))&&!recent;var rev=st[s.b+'>'+s.a],pair=rev&&rev.ty!=='なし';
+  var p1=GPOS[s.a],p2=GPOS[s.b],dx=p2[0]-p1[0],dy=p2[1]-p1[1],ln=Math.hypot(dx,dy),ux=dx/ln,uy=dy/ln,nx=-uy,ny=ux,off=pair?6:0;
+  var sx=p1[0]+ux*18+nx*off,sy=p1[1]+uy*18+ny*off,ex=p2[0]-ux*19+nx*off,ey=p2[1]-uy*19+ny*off;var r=RT[s.ty];
+  el('line',{x1:sx,y1:sy,x2:ex,y2:ey,'marker-end':'url(#r'+r.c.slice(1)+')',style:'stroke:'+r.c+';stroke-width:'+(recent?r.w+1.6:r.w)+(r.d?';stroke-dasharray:'+r.d:'')+';opacity:'+(fade?.3:1)},gE);
+  var lo=pair?12:0,fr=pair?0.4:0.5,mx=sx+(ex-sx)*fr+nx*lo,my=sy+(ey-sy)*fr+ny*lo;var lab=s.ty+(recent&&s.prev&&s.prev!==s.ty?'←'+s.prev:'');
+  var g=el('g',{style:'opacity:'+(fade?.4:1)},gL);var tt=tx(g,mx,my+4,lab,recent?'b':null,'middle');var w=fit(tt,90);
+  var rr=el('rect',{x:mx-w/2-4,y:my-9,width:w+8,height:18,rx:3,'class':'lbg',style:'stroke:'+r.c},g);g.insertBefore(rr,tt);});
+ Object.keys(GPOS).forEach(function(id){if(!vis(id))return;var p=GPOS[id],c=LB[id].c,dd=dead(id);
+  el('circle',{cx:p[0],cy:p[1],r:15,style:'fill:'+rgba(c,.18)+';stroke:'+c+';stroke-width:2'+(dd?';stroke-dasharray:4 3':'')},gNd);
+  var tt=tx(gNd,p[0],p[1]+5,GN[id].length>2?GN[id].slice(0,1):GN[id],'b','middle');
+  var below=p[1]<200?p[1]+31:p[1]-21;if(id==='higuchi'||id==='rem'||id==='soichiro')below=p[1]+31;if(id==='fbi'||id==='watari')below=p[1]-21;
+  if(GN[id].length>2)tx(gNd,p[0],below,GN[id]+(dd?'（死亡）':''),null,'middle');else if(dd)tx(gNd,p[0],below,'（死亡）','mu','middle');});
+ // 直近の変化
+ var ch=[],last={};REL.forEach(function(r){var k=r[1]+'>'+r[2];if(r[0]<=t&&r[0]>t-4)ch.push([r,last[k]]);if(r[0]<=t)last[k]=r[3];});
+ var box=document.getElementById('rchg');box.innerHTML='';var hdr=document.createElement('div');hdr.textContent=ch.length?'直近の変化（t'+Math.max(0,t-3.5)+'〜'+t+'）':'直近4区間に関係の変化なし';box.appendChild(hdr);
+ ch.reverse().slice(0,3).forEach(function(c){var r=c[0],d2=document.createElement('div');d2.textContent='t'+r[0]+'　'+GN[r[1]]+'→'+GN[r[2]]+'：'+(c[1]&&c[1]!==r[3]?c[1]+'→':'')+r[3]+'（'+r[4]+'）';box.appendChild(d2);});}
+
+/* ---------------- マップ（UI4+UI5） ---------------- */
+var msvg=document.getElementById('msvg'),mapbox=document.getElementById('mapbox');var MP={},mapOn=null;
+function chain(ids){var on={};ids.forEach(function(i){on[i]=1;});[1,-1].forEach(function(dir){var fr=ids.slice();while(fr.length){var nx=[];fr.forEach(function(id){ME.forEach(function(e){var o=e[0]===id?e[1]:(e[1]===id?e[0]:null);if(!o)return;if((MB[o].c-MB[id].c)*dir>0&&!on[o]){on[o]=1;nx.push(o);}});});fr=nx;}});return on;}
+function drawMap(){var W=Math.max(420,mapbox.clientWidth),H=430,gap=26,cw=(W-3*gap)/4;msvg.setAttribute('width',W);msvg.setAttribute('viewBox','0 0 '+W+' '+H);msvg.innerHTML='';
+ MCOLS.forEach(function(c,i){tx(msvg,i*(cw+gap)+2,14,c,'mu');});
+ [0,1,2,3].forEach(function(c){var ns=MN.filter(function(n){return n.c===c;}),sp=(H-26)/ns.length;ns.forEach(function(n,i){MP[n.id]={x:c*(cw+gap),y:24+(i+.5)*sp-12,w:cw,h:24};});});
+ var gE=el('g',{},msvg);ME.forEach(function(e){var a=MP[e[0]],b=MP[e[1]],x1=a.x+a.w,y1=a.y+12,x2=b.x,y2=b.y+12,dx=(x2-x1)/2;
+  e.el=el('path',{d:'M'+x1+','+y1+'C'+(x1+dx)+','+y1+' '+(x2-dx)+','+y2+' '+x2+','+y2,'class':'me',style:e[2]?'stroke-dasharray:5 4':null},gE);});
+ MN.forEach(function(n){var p=MP[n.id],g=el('g',{'class':'mn','data-m':n.id},msvg);n.el=g;
+  el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:4,'class':'card',style:n.fake?'stroke:#e5484d;stroke-dasharray:4 3':null},g);
+  if(n.col)el('rect',{x:p.x,y:p.y,width:5,height:p.h,style:'fill:'+n.col},g);
+  var t=tx(g,p.x+(n.col?10:6),p.y+16,n.s,n.c===0?'b':null);fit(t,p.w-(n.col?14:10));});
+ applyMap();applyIssues();}
+function applyMap(){MN.forEach(function(n){n.el.classList.toggle('dim',!!mapOn&&!mapOn[n.id]);n.el.classList.toggle('on',!!mapOn&&!!mapOn[n.id]);});
+ ME.forEach(function(e){var on=mapOn&&mapOn[e[0]]&&mapOn[e[1]];e.el.classList.toggle('on',!!on);e.el.classList.toggle('dim',!!mapOn&&!on);});}
+msvg.addEventListener('click',function(ev){var g=ev.target.closest('[data-m]');if(!g){mapOn=null;applyMap();return;}var n=MB[g.getAttribute('data-m')];
+ if(n.ref){select(n.ref,true);return;}mapOn=chain([n.id]);applyMap();
+ var ev2=MN.filter(function(m){return m.c===2&&mapOn[m.id];}).map(function(m){return m.s;});
+ det.innerHTML='';addLine('<span class="k">'+MCOLS[n.c]+'</span>'+esc(n.s)+(n.fake?'（作中で真と信じられている偽の設定）':''));addLine('<span class="sub">つながる出来事：'+(ev2.length?esc(ev2.join('、')):'なし（場面での具体化が未設定）')+'</span>');});
+
+/* ---------------- 詳細・選択 ---------------- */
+var det=document.getElementById('det');
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function addLine(h){var d=document.createElement('div');d.innerHTML=h;det.appendChild(d);}
+var KN={ev:'出来事',ix:'相互作用',fs:'伏線（張る）',fp:'伏線（回収）',info:'情報',pov:'視点',asym:'情報の非対称'};
+function select(id,scroll){gSel.innerHTML='';det.innerHTML='';chkShown=false;
+ var f=FSB[id];
+ if(f){var A=ITB[f.a],B=f.b?ITB[f.b]:null;var bb=GRP[id].g.getBBox();el('rect',{x:bb.x-4,y:bb.y-4,width:bb.width+8,height:bb.height+8,rx:5,'class':'halo'},gSel);
+  setCursor(B?B.t:A.t,scroll);addLine('<span class="k">伏線の線</span>'+esc(f.s)+(f.hidden?'（読者に伏せた伏線）':''));
+  addLine('<span class="sub">張る：'+esc(A.s)+' '+when(A.t)+'　→　回収：'+(B?esc(B.s)+' '+when(B.t):'第一部では未回収（第二部へ持ち越し）')+'</span>');
+  var ids=[];MN.forEach(function(m){if(m.ref===f.a||(f.b&&m.ref===f.b))ids.push(m.id);});mapOn=ids.length?chain(ids):null;applyMap();return;}
+ var it=ITB[id];if(!it)return;var G=GRP[id];var bb2=G.g.getBBox();el('rect',{x:bb2.x-4,y:bb2.y-4,width:bb2.width+8,height:bb2.height+8,rx:5,'class':'halo'},gSel);
+ setCursor(it.t,scroll);
+ var who=it.k==='ix'||it.k==='asym'?LB[it.a].n+' → '+LB[it.b].n:LB[it.lane].n;
+ var kind=KN[it.k]+(it.k==='info'?'・'+INF[it.kind][2]:'')+(it.k==='ix'?'・'+it.rt:'');
+ addLine('<span class="k">'+esc(kind)+'</span>'+esc(who)+'　'+esc(when(it.t))+'　<b>'+esc(it.s)+'</b>：'+esc(it.x));
+ var sub=[];
+ if(it.k==='ix'){REL.forEach(function(r){if(r[0]===it.t&&((r[1]===it.a&&r[2]===it.b)||(r[1]===it.b&&r[2]===it.a))){var pv=null;REL.forEach(function(q){if(q[0]<r[0]&&q[1]===r[1]&&q[2]===r[2])pv=q[3];});sub.push('関係：'+GN[r[1]]+'→'+GN[r[2]]+' '+(pv&&pv!==r[3]?pv+' → ':'')+r[3]);}});}
+ FS.forEach(function(fs){if(fs.a===id)sub.push('伏線「'+fs.s+'」を張る → '+(fs.b?when(ITB[fs.b].t)+'で回収':'第二部へ持ち越し'));if(fs.b===id)sub.push('伏線「'+fs.s+'」を回収（'+when(ITB[fs.a].t)+'で張った）');});
+ var ms=MN.filter(function(m){return m.ref===id;});
+ if(ms.length){mapOn=chain(ms.map(function(m){return m.id;}));var by=[[],[],[],[]];MN.forEach(function(m){if(mapOn[m.id]&&m.ref!==id)by[m.c].push(m.s);});
+  sub.push('マップ：テーマ '+(by[0].join('・')||'なし')+'／象徴 '+(by[1].join('・')||'なし')+'／法則 '+(by[3].join('・')||'なし'));}
+ else{mapOn=null;if(it.k==='ix'||it.k==='ev')sub.push('マップ未接続：テーマ・象徴・法則とのつながりをここから追加する想定');}
+ applyMap();if(sub.length)addLine('<span class="sub">'+esc(sub.join('　｜　'))+'</span>');}
+
+/* ---------------- 整合チェック ---------------- */
+var chkOn=false,chkShown=false,ISS=[];
+function computeIssues(){var out=[];
+ FS.filter(function(f){return !f.b;}).forEach(function(f){out.push(['未回収の伏線',[f.a],'「'+f.s+'」（第二部へ持ち越し）',[]]);});
+ var refs={};MN.forEach(function(m){if(m.ref)refs[m.ref]=1;});
+ var un=IT.filter(function(i){return (i.k==='ix'||i.k==='ev')&&!refs[i.id];});out.push(['マップ未接続の相互作用・出来事',un.map(function(i){return i.id;}),un.length+'件',[]]);
+ var ad=IT.filter(function(i){var ls=(i.k==='ix'||i.k==='asym')?[i.a,i.b]:[i.lane];return ls.some(function(l){return DEATH[l]!=null&&i.t>DEATH[l];});});
+ out.push(['退場後の登場',ad.map(function(i){return i.id;}),ad.length?ad.map(function(i){return i.s;}).join('、'):'なし',[]]);
+ var wh=IT.filter(function(i){return i.kind==='withheld'&&!IT.some(function(j){return j.resolves===i.id;});});
+ out.push(['開示されない伏せ情報',wh.map(function(i){return i.id;}),wh.length?wh.map(function(i){return i.s;}).join('、'):'なし',[]]);
+ var noT=MN.filter(function(m){if(m.c!==2)return false;var c=chain([m.id]);return !MN.some(function(n){return n.c===0&&c[n.id];});});
+ out.push(['テーマに届かない出来事',noT.map(function(m){return m.ref;}),noT.length?noT.map(function(m){return m.s;}).join('、'):'なし',noT.map(function(m){return m.id;})]);
+ var noE=MN.filter(function(m){if(m.c>1)return false;var c=chain([m.id]);return !MN.some(function(n){return n.c===2&&c[n.id];});});
+ out.push(['場面のないテーマ・象徴',[],noE.length?noE.map(function(m){return m.s;}).join('、'):'なし',noE.map(function(m){return m.id;})]);
+ return out;}
+function applyIssues(){gIss.innerHTML='';MN.forEach(function(m){if(m.el){var r=m.el.querySelector('rect.card');r.style.stroke=m.fake?'#e5484d':'';r.style.strokeWidth='';}});if(!chkOn)return;
+ ISS.forEach(function(is){is[1].forEach(function(id){var G=GRP[id];if(G)el('circle',{cx:G.ax,cy:G.ay,r:10,'class':'iss'},gIss);});
+  is[3].forEach(function(mid){var m=MB[mid];if(m.el){var r=m.el.querySelector('rect.card');r.style.stroke='#f76b15';r.style.strokeWidth='2';}});});}
+document.getElementById('bChk').addEventListener('click',function(){chkOn=this.classList.toggle('on');ISS=computeIssues();applyIssues();
+ if(chkOn){det.innerHTML='';chkShown=true;var n=ISS.filter(function(i){return i[2]!=='なし';}).length;addLine('<span class="k">整合チェック</span>指摘 '+n+'種（橙の点線で表示）');
+  addLine('<span class="sub">'+esc(ISS.map(function(i){return i[0]+'：'+i[2];}).join('　｜　'))+'</span>');}});
+
+/* ---------------- 凡例 ---------------- */
+function sw(c,l,d){return '<span class="k"><span class="sw" style="border-top-color:'+c+';border-top-style:'+(d||'solid')+'"></span>'+l+'</span>';}
+function sh(ch,c,l){return '<span class="k"><span class="sh" style="color:'+c+'">'+ch+'</span>'+l+'</span>';}
+document.getElementById('legend').innerHTML='関係・相互作用：'+sw('#e5484d','敵対（太線＝殺害）')+sw('#f76b15','疑い','dashed')+sw('#30a46c','協力')+sw('#d6409f','恋慕')+sw('#0090ff','利用')+sw('#d29922','脅し','dotted')+sw('#8b949e','傍観・接触','dotted')+
+ '<br>ノード：'+sh('●','#8b949e','出来事')+sh('◇',FSC,'伏線を張る')+sh('◆',FSC,'回収')+sw(FSC,'伏線の線（点線＝読者に伏せた／未回収）')+sh('□','#8b949e','視点')+
+ '<br>情報：'+sh('▲','#f76b15','劇的アイロニー')+sh('▲','#0090ff','開示')+sh('▲','#e5484d','サプライズ')+sh('△','#8b949e','読者に伏せる')+sh('▽','#8b949e','人物は知らない')+sh('△','#f76b15','人物は疑う')+sw('#8b949e','情報の非対称（読者↔人物）','dotted')+
+ '<br>関係図：太線と「←前の関係」＝直近4区間で変化した関係／点線の円＝死亡・消滅　マップ：点線＝解釈によるつながり、赤枠＝偽の掟';
+
+/* ---------------- 初期化 ---------------- */
+drawMap();
+var ro=new ResizeObserver(function(){drawMap();});ro.observe(mapbox);
+select('i_cuffs',true);
+requestAnimationFrame(function(){reveal(cur);});setTimeout(function(){reveal(cur);},120);
+})();
+</script></body></html>
