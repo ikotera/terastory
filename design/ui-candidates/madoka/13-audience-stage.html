@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>terastory prototype v0.4 — Audience / Stage (sample: Madoka Magica)</title>
+<style>
+:root{--fg:var(--foreground,#1f2328);--mu:var(--muted-foreground,#656d76);--bd:var(--border,#d0d7de);--cd:var(--card,#f6f8fa)}
+@media (prefers-color-scheme:dark){:root{--fg:var(--foreground,#e6edf3);--mu:var(--muted-foreground,#9198a1);--bd:var(--border,#3d444d);--cd:var(--card,#151b23)}}
+.app{color:var(--fg);font-size:13px;line-height:1.45}
+.bar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:6px}
+.bar b{font-size:15px}
+.mut{color:var(--mu);font-size:12px}
+.tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-size:12px;color:var(--fg);background:transparent;border:1px solid var(--bd);border-radius:5px;padding:1px 8px;cursor:pointer}
+.btn.on{border-color:var(--fg);font-weight:600;background:var(--cd)}
+.tl{display:flex;border:1px solid var(--bd);border-radius:6px;overflow:hidden}
+.lanes{flex:0 0 104px;position:relative;border-right:1px solid var(--bd)}
+.lane-l{position:absolute;left:0;right:0;display:flex;align-items:center;padding-left:6px;font-size:12px;font-weight:600;box-sizing:border-box}
+.lane-l i{display:inline-block;width:4px;height:16px;margin-right:6px;border-radius:2px;flex:0 0 4px}
+.lane-l.sec{font-size:11px;letter-spacing:.08em;color:var(--mu);font-weight:700}
+.sc{flex:1 1 auto;overflow-x:auto;overflow-y:hidden}
+.ctl{display:flex;align-items:center;gap:10px;margin:6px 0 4px}
+.ctl input{flex:1 1 auto}
+.ctl span{flex:0 0 auto;font-size:12.5px}
+.det{border:1px solid var(--bd);border-radius:6px;padding:5px 9px;min-height:44px;font-size:12.5px;margin-bottom:8px}
+.det .k{display:inline-block;font-weight:600;margin-right:8px}
+.det .sub{color:var(--mu)}
+.bottom{display:flex;flex-wrap:wrap;gap:10px}
+.rel{flex:0 0 380px}
+.map{flex:1 1 440px;min-width:420px}
+.ph{font-weight:600;font-size:13px;margin-bottom:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chg{font-size:12px;color:var(--mu);line-height:1.5;min-height:36px}
+svg{display:block}
+svg text{fill:var(--fg);font-size:12px}
+svg text.mu{fill:var(--mu)}
+svg text.id{fill:var(--mu);font-size:11px}
+svg text.b{font-weight:600}
+svg .lbg{fill:var(--cd);stroke:var(--bd);stroke-width:.8}
+svg .grid{stroke:var(--bd);stroke-width:1;fill:none}
+svg .sep{stroke:var(--fg);stroke-width:1.5;opacity:.5}
+svg .card{fill:var(--cd);stroke:var(--bd);stroke-width:1}
+svg .it{cursor:pointer}
+svg .halo{fill:none;stroke:var(--fg);stroke-width:1.6;stroke-dasharray:4 3}
+svg .cur{stroke:var(--fg);stroke-width:1.5}
+svg .curh{fill:var(--fg)}
+svg text.curt{fill:var(--cd);font-size:11px;font-weight:600}
+svg .mn{cursor:pointer}
+svg .mn.dim{opacity:.22}
+svg .me{fill:none;stroke:var(--mu);stroke-width:1.2;opacity:.55}
+svg .me.dim{opacity:.08}
+svg .me.on{stroke:var(--fg);stroke-width:2;opacity:1}
+svg .mn.on rect.card{stroke:var(--fg);stroke-width:2}
+svg .iss{fill:none;stroke:#f76b15;stroke-width:2;stroke-dasharray:3 2}
+svg .pb{cursor:pointer}
+svg .pb text{font-size:11px;font-weight:600}
+.legend{font-size:12px;line-height:1.7;margin-top:6px}
+.legend .k{display:inline-block;margin-right:12px;white-space:nowrap}
+.sw{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.sh{display:inline-block;width:14px;text-align:center;margin-right:4px}
+</style></head>
+<body><div class="app">
+<div class="bar"><b>terastory</b><span class="mut">prototype v0.4 · Audience / Stage · Sample: Puella Magi Madoka Magica (TV)</span>
+<span class="tools"><span class="mut">Order by</span><button class="btn on" id="oA">Audience</button><button class="btn" id="oS">Stage</button></span>
+<span class="tools"><button class="btn on" id="bSame">Same mappings</button><button class="btn" id="bChk">Consistency check</button><button class="btn on" id="bPb">Problems</button></span></div>
+<div class="tl"><div class="lanes" id="lanes"></div><div class="sc" id="sc"><svg id="tsvg"></svg></div></div>
+<div class="ctl"><span class="mut">Time point</span><input type="range" id="rng" min="0" step="1"><span id="tlab"></span></div>
+<div class="det" id="det"></div>
+<div class="bottom">
+<div class="rel"><div class="ph"><span id="rlab">Relationships</span><button class="btn on" id="rS">Stage</button><button class="btn" id="rA">Audience</button></div><svg id="rsvg" width="380" height="250" viewBox="0 0 380 250"></svg><div class="chg" id="rchg"></div></div>
+<div class="map" id="mapbox"><div class="ph">Themes · Symbols · Stage events · Laws</div><svg id="msvg" height="320"></svg></div>
+</div>
+<div class="legend" id="legend"></div>
+</div>
+<script>
+(function(){
+'use strict';
+/* ================= DATA ================= */
+var CH=[{id:'madoka',n:'まどか',c:'#d6409f'},{id:'homura',n:'ほむら',c:'#6e56cf'},{id:'sayaka',n:'さやか',c:'#3e63dd'},{id:'mami',n:'マミ',c:'#d29922'},
+{id:'kyoko',n:'杏子',c:'#e5484d'},{id:'qb',n:'キュゥべえ',c:'#7d8590'},{id:'witch',n:'魔女',c:'#978365'},{id:'others',n:'周囲の人々',c:'#12a594'}];
+var WORLDS={P:{n:'Past',c:'#8b949e',lin:['P']},L1:{n:'Loop 1',c:'#6e56cf',lin:['L1','P']},L2:{n:'Loop 2',c:'#6e56cf',lin:['L2','P']},L3:{n:'Loop 3',c:'#6e56cf',lin:['L3','P']},
+L4:{n:'Loop 4',c:'#6e56cf',lin:['L4','P']},Lx:{n:'Unseen loops',c:'#6e56cf',lin:['Lx','P']},M:{n:'Main',c:'#30a46c',lin:['M','P']},R:{n:'Rewritten',c:'#978365',lin:['R','M','P']}};
+var EPS='ep';
+// Audience items: [n, lane(scn|und), short, text, episode, pov|kind]
+var AUD=[
+[1,'scn','崩れた街の夢','まどかが、崩れた街で黒髪の少女が巨大な魔女と戦う夢を見る。',1,'madoka'],
+[2,'scn','冷たい転校生','転校生ほむらが、まどかに「今とは違う自分になろうと思わないこと」と冷たく告げる。',1,'madoka'],
+[3,'und','ほむらは敵？','観客は、ほむらを謎めいた敵ではないかと推測する。',1,'misbelief'],
+[4,'scn','キュゥべえが襲われる','ほむらが傷ついたキュゥべえを追い、まどかがかばう。',1,'madoka'],
+[5,'scn','マミが救う','魔女の結界に迷い込んだ二人を、魔法少女のマミが救う。',1,'madoka'],
+[6,'scn','僕と契約して','キュゥべえが、願いを一つ叶える代わりに魔法少女になってほしいと言う。',2,'madoka'],
+[7,'scn','さやかへの勧誘','さやかにも同じ契約が持ちかけられる。',2,'madoka'],
+[8,'scn','魔法少女体験','マミが魔女退治を見せ、グリーフシードでソウルジェムの穢れを浄化すると教える。',2,'madoka'],
+[9,'scn','手を引けと警告','ほむらがマミに手を引けと警告し、マミはほむらを拘束する。',3,'madoka'],
+[10,'scn','一緒に戦う約束','孤独を打ち明けたマミに、まどかは一緒に戦うと約束する。',3,'madoka'],
+[11,'scn','マミの死','油断したマミが魔女に食い殺される。',3,'madoka'],
+[12,'und','先輩役の急死','頼れる先輩の突然の死に、観客は作品の調子の反転を知る。',3,'surprise'],
+[13,'scn','さやかの契約','さやかが恭介の腕を治すことを願って契約する。',4,'sayaka'],
+[14,'scn','縄張り争い','杏子が現れ、さやかと争う。',5,'sayaka'],
+[15,'scn','ジェムを投げる','まどかがさやかのソウルジェムを投げ、さやかの体が動かなくなる。',6,'madoka'],
+[16,'und','ジェム＝魂','ソウルジェムが魂そのもので、体は抜け殻だと知る。',6,'reveal'],
+[17,'scn','杏子の過去語り','杏子が、自分の願いが家族を壊した過去を語る。',7,'kyoko'],
+[18,'scn','仁美の宣戦','仁美が、恭介に告白するとさやかに告げる。',7,'sayaka'],
+[19,'scn','さやかの魔女化','絶望したさやかのソウルジェムがグリーフシードに変わり、魔女が生まれる。',8,'sayaka'],
+[20,'und','魔法少女→魔女','魔法少女は魔女になるという法則を知る。',8,'reveal'],
+[21,'scn','杏子の心中','杏子がさやかを取り戻せず、魔女と共に死ぬ。',9,'kyoko'],
+[22,'scn','キュゥべえの説明','キュゥべえが、感情エネルギーを集める目的と、太古から人類に関わってきたことを語る。',9,'madoka'],
+[23,'und','勧誘の意味が反転','第2話の勧誘の意味が反転する。',9,'reveal'],
+[24,'scn','眼鏡のほむら','病弱な転校生ほむらを、魔法少女のまどかが救う。',10,'homura'],
+[25,'scn','まどかの死','ワルプルギスの夜との戦いでまどかが死ぬ。',10,'homura'],
+[26,'scn','やり直しの契約','ほむらが、まどかとの出会いをやり直して守る側になりたいと願って契約する。',10,'homura'],
+[27,'scn','共に戦う','ほむらとまどかが共に戦う。',10,'homura'],
+[28,'scn','まどかの魔女化','まどかが魔女になり、ほむらは真実を知る。',10,'homura'],
+[29,'scn','誰も信じない','ほむらが真実を伝えても誰も信じない。',10,'homura'],
+[30,'scn','マミの錯乱','真実を知ったマミが錯乱して杏子を撃ち、まどかがマミを止める。',10,'homura'],
+[31,'scn','過去を変えて','まどかが、騙される前の自分を救ってとほむらに頼む。',10,'homura'],
+[32,'scn','まどかを撃つ','魔女になりかけたまどかを、約束どおりほむらが撃つ。',10,'homura'],
+[33,'scn','独りで戦う','ほむらは誰にも頼らず戦うと決める。',10,'homura'],
+[34,'scn','夢の場面','まどかが最悪の魔女になり、ほむらが時間を戻す。冒頭の夢と同じ光景。',10,'homura'],
+[35,'und','繰り返しの真相','ほむらが同じ一か月を繰り返してきたことを知る。',10,'surprise'],
+[36,'und','警告の意味が反転','第1話の冷たい警告が、まどかを守るためだったと分かる。',10,'reveal'],
+[37,'scn','因果の集中','キュゥべえが、繰り返しがまどかに因果を集めたと明かす。',11,'madoka'],
+[38,'scn','ワルプルギス到来','超大型の魔女が街に現れる。',11,'homura'],
+[39,'scn','独りで迎え撃つ','ほむらが単独でワルプルギスの夜に挑む。',11,'homura'],
+[40,'scn','母が送り出す','まどかの母が娘の決意を信じて送り出す。',11,'madoka'],
+[41,'scn','魔女を消す願い','まどかが、過去と未来のすべての魔女を生まれる前に消したいと願う。',12,'madoka'],
+[42,'scn','全時間の書き換え','願いが宇宙の法則を書き換える。',12,'madoka'],
+[43,'scn','さやかを迎える','さやかが魔女にならずに救われる。',12,'sayaka'],
+[44,'scn','リボンを託す','まどかがほむらにリボンを託す。',12,'homura'],
+[45,'scn','円環の理','まどかは姿を消し、概念として全時間に存在する。',12,'homura'],
+[46,'und','まどかを覚えている','観客とほむらだけがまどかを覚えている。',12,'irony'],
+[47,'scn','魔獣の世界','魔女のいない世界で、ほむらは戦い続ける。',12,'homura']];
+// Stage items: [n, world, kind(ev|ix|know|retro), lane or [a,b], relType, short, text]
+var STG=[
+[1,'P','ev','kyoko',null,'家族の破滅','杏子の願いが父を狂わせ、一家が死ぬ（物語の数年前）。'],
+[2,'P','ev','qb',null,'太古からの契約','キュゥべえ（インキュベーター）は有史以前から少女と契約してきた。'],
+[3,'L1','ix',['madoka','homura'],'Protect','ほむらを救う','魔法少女のまどかが、病弱な転校生ほむらを救う。'],
+[4,'L1','ix',['witch','madoka'],'Kill','まどかの死','ワルプルギスの夜との戦いでまどかが死ぬ。'],
+[5,'L1','ix',['qb','homura'],'Solicit','やり直しの願い','ほむらがやり直しを願って契約し、時間を戻す力を得る。'],
+[6,'L2','ix',['homura','madoka'],'Alliance','共に戦う','ほむらとまどかが共に戦う。'],
+[7,'L2','ev','madoka',null,'まどかの魔女化','まどかが魔女になる。'],
+[8,'L2','know','homura',null,'魔女化を知る','ほむらは魔法少女が魔女になることを知る。'],
+[9,'L3','ix',['mami','homura'],'Suspicion','警告を信じない','ほむらの警告を誰も信じない。'],
+[10,'L3','ix',['mami','kyoko'],'Kill','錯乱して撃つ','真実を知ったマミが錯乱して杏子を殺す。'],
+[11,'L3','ix',['madoka','mami'],'Kill','マミを止める','まどかがマミを撃って止める。'],
+[12,'L3','ix',['madoka','homura'],'Affection','過去を変えて','まどかが、騙される前の自分を救ってと頼む。'],
+[13,'L3','ix',['homura','madoka'],'Kill','まどかを撃つ','魔女になりかけたまどかをほむらが撃つ。'],
+[14,'L4','ev','homura',null,'独りで戦う','ほむらは誰にも頼らず戦うと決める。'],
+[15,'L4','ev','madoka',null,'最悪の魔女','まどかが契約してワルプルギスの夜を倒し、最悪の魔女になる。'],
+[16,'L4','ev','homura',null,'時間を戻す','ほむらが時間を戻す。'],
+[17,'Lx','ev','homura',null,'さらに繰り返す','描かれない周回が繰り返される（作中で示唆）。'],
+[18,'M','know','homura',null,'結末を知っている','ほむらは、この一か月に起きることを知っている。'],
+[19,'M','ix',['homura','madoka'],'Protect','契約させない警告','ほむらはまどかを契約させないために警告する。'],
+[20,'M','ix',['homura','qb'],'Hostile','契約を阻む','ほむらがキュゥべえを撃ち、契約を阻もうとする。'],
+[21,'M','ix',['mami','madoka'],'Protect','魔女から救う','マミが二人を魔女から救う。'],
+[22,'M','ix',['qb','madoka'],'Solicit','契約を迫る','キュゥべえが、感情エネルギーを得るためにまどかとの契約を迫る。'],
+[23,'M','ix',['qb','sayaka'],'Solicit','さやかへ勧誘','キュゥべえがさやかにも契約を迫る。'],
+[24,'M','ix',['mami','madoka'],'Affection','魔法少女体験','マミが二人に魔女退治を見せる。'],
+[25,'M','ix',['homura','mami'],'Hostile','手を引けと警告','ほむらはマミの死を避けようと警告する。'],
+[26,'M','ix',['madoka','mami'],'Affection','一緒に戦う約束','まどかがマミと一緒に戦うと約束する。'],
+[27,'M','ix',['witch','mami'],'Kill','マミの死','マミが魔女に殺される。'],
+[28,'M','ev','sayaka',null,'さやかの契約','さやかが契約し、魂がソウルジェムに移される。'],
+[29,'M','ix',['kyoko','sayaka'],'Hostile','縄張り争い','杏子とさやかが争う。'],
+[30,'M','ix',['madoka','sayaka'],'Contact','ジェムを投げる','まどかがさやかのソウルジェムを投げる。'],
+[31,'M','ix',['others','sayaka'],'Hostile','仁美の宣戦','仁美がさやかに宣戦する。'],
+[32,'M','ix',['kyoko','sayaka'],'Alliance','歩み寄り','杏子がさやかに歩み寄る。'],
+[33,'M','ix',['sayaka','witch'],'Contact','魔女化','さやかが魔女になる。'],
+[34,'M','ix',['qb','madoka'],'Exploit','目的の説明','キュゥべえが目的を説明する。'],
+[35,'M','ix',['kyoko','witch'],'Kill','心中','杏子が魔女と共に死ぬ。'],
+[36,'M','ix',['qb','madoka'],'Exploit','因果の集中','キュゥべえが因果の集中を明かす。'],
+[37,'M','ev','world',null,'ワルプルギス到来','超大型の魔女が現れる。'],
+[38,'M','ix',['homura','witch'],'Hostile','独りで迎え撃つ','ほむらが単独で挑む。'],
+[39,'M','ix',['others','madoka'],'Affection','母が送り出す','母がまどかを送り出す。'],
+[40,'M','ix',['madoka','qb'],'Hostile','魔女を消す願い','まどかが、すべての魔女を消す願いで契約する。'],
+[41,'R','retro','world',null,'全時間の書き換え','願いが宇宙の法則を書き換え、過去と未来のすべての魔女が生まれなくなる。'],
+[42,'R','ix',['madoka','sayaka'],'Protect','さやかを迎える','さやかは魔女にならずに救われる。'],
+[43,'R','ix',['madoka','homura'],'Affection','リボンを託す','まどかがほむらにリボンを託す。'],
+[44,'R','ev','madoka',null,'円環の理','まどかは概念として全時間に存在する。'],
+[45,'R','know','homura',null,'ただ一人覚える','ほむらだけがまどかを覚えている。'],
+[46,'R','ev','world',null,'魔獣の世界','魔女のいない世界で、魔法少女は魔獣と戦う。']];
+// Mappings: [A#, S#, kind, short, text]
+var MAPS=[
+[1,15,'appearance','夢として見せる','周回4の結末を、まどかの夢として断片的に見せる。誰の、いつの出来事かは伏せる。'],
+[2,19,'appearance','守る警告が冷たく','ほむらは守るために警告しているが、観客には冷たく敵対的な態度に見える。'],
+[3,18,'misread','敵だと思わせる','観客は、ほむらが結末を知っていることを知らず、敵ではないかと推測するよう誘導される。'],
+[4,20,'hidden','動機を伏せる','襲撃は事実だが、契約を阻むためという動機が伏せられる。'],
+[5,21,'same','',''],[6,22,'hidden','目的を伏せる','勧誘は事実だが、感情エネルギーの回収という目的が伏せられる。'],
+[7,23,'same','',''],[8,24,'same','',''],
+[9,25,'appearance','警告が脅しに','マミを救うための警告が、縄張りを巡る脅しに見える。'],
+[10,26,'same','',''],[11,27,'same','',''],
+[13,28,'hidden','魂の移動を伏せる','契約の場面で、魂がソウルジェムに移されたことは描かれない。'],
+[14,29,'same','',''],[15,30,'same','',''],
+[16,28,'reveal','契約時の出来事','ジェムが魂であることが明かされる。魂の移動は契約の時点で既に起きていた。'],
+[17,1,'reveal','数年前の出来事','杏子が語る家族の破滅は、物語の開始より数年前の出来事。'],[17,32,'same','',''],
+[18,31,'same','',''],[19,33,'same','',''],
+[20,33,'reveal','法則が明かされる','魔法少女が魔女になる法則が、さやかの魔女化で初めて示される。'],
+[20,7,'reveal','周回2でも起きた','同じことは周回2で既に起きていた（観客は第10話で知る）。'],
+[21,35,'same','',''],[22,34,'same','',''],[22,2,'reveal','太古からの干渉','キュゥべえが太古から人類に関わってきたことが語られる。'],
+[23,22,'reveal','勧誘の目的','第2話の勧誘の目的がここで明かされる。'],
+[24,3,'same','',''],[25,4,'same','',''],[26,5,'same','',''],[27,6,'same','',''],[28,7,'same','',''],[28,8,'same','',''],
+[29,9,'same','',''],[30,10,'same','',''],[30,11,'same','',''],[31,12,'same','',''],[32,13,'same','',''],[33,14,'same','',''],
+[34,15,'same','',''],[34,16,'same','',''],
+[35,18,'reveal','ほむらの知識','ほむらが結末を知って繰り返してきたことが明かされる。'],
+[36,19,'reveal','守るための警告','第1話の冷たい警告が、まどかを守るためだったと分かる。'],
+[37,36,'same','',''],[38,37,'same','',''],[39,38,'same','',''],[40,39,'same','',''],[41,40,'same','',''],[42,41,'same','',''],
+[43,42,'same','',''],[44,43,'same','',''],
+[45,44,'appearance','姿のない存在','まどかは死んだのではなく概念になる。画面には、まどかのいない世界として示される。'],
+[46,45,'irony','観客とほむらだけ','観客とほむらだけがまどかを覚えている。周囲の人物は覚えていない。'],
+[47,46,'same','','']];
+// Foreshadowing (audience side): [id, setup A#, payoff A#, short, hidden]
+var FSH=[['F1',1,34,'冒頭の夢',0],['F3',2,36,'冷たい警告',0],['F5',6,23,'勧誘の目的',1],['F2',8,20,'ジェムの穢れ',0],['F4',17,19,'願いの反動',0]];
+// Relationships: stage (true) by S#, audience (perceived) by A#
+var RELS=[[3,'madoka','homura','Protect','ほむらを救う'],[4,'witch','madoka','Kill','まどかの死'],[5,'qb','homura','Solicit','契約'],[6,'homura','madoka','Alliance','共に戦う'],
+[9,'mami','homura','Suspicion','信じない'],[10,'mami','kyoko','Kill','錯乱'],[11,'madoka','mami','Kill','マミを止める'],[12,'madoka','homura','Affection','約束'],[13,'homura','madoka','Kill','まどかを撃つ'],
+[19,'homura','madoka','Protect','契約させない'],[20,'homura','qb','Hostile','契約を阻む'],[21,'mami','madoka','Protect','魔女から救う'],[22,'qb','madoka','Solicit','契約を迫る'],[23,'qb','sayaka','Solicit','契約を迫る'],
+[24,'madoka','mami','Affection','憧れの先輩'],[25,'homura','mami','Hostile','手を引けと警告'],[25,'mami','homura','Hostile','拘束する'],[26,'madoka','mami','Affection','一緒に戦う約束'],[27,'witch','mami','Kill','マミの死'],
+[28,'qb','sayaka','Exploit','魂をジェムへ'],[29,'kyoko','sayaka','Hostile','縄張り争い'],[30,'madoka','sayaka','Affection','親友'],[31,'others','sayaka','Hostile','仁美の宣戦'],[32,'kyoko','sayaka','Alliance','歩み寄り'],
+[33,'kyoko','sayaka','Affection','取り戻したい'],[34,'qb','madoka','Exploit','目的の説明'],[35,'kyoko','witch','Kill','心中'],[36,'qb','madoka','Exploit','因果の集中'],[38,'homura','witch','Hostile','迎え撃つ'],
+[39,'others','madoka','Affection','母が送り出す'],[40,'madoka','qb','Hostile','仕組みを覆す'],[42,'madoka','sayaka','Protect','さやかを迎える'],[43,'madoka','homura','Affection','リボンを託す']];
+var RELA=[[2,'homura','madoka','Hostile','冷たい転校生'],[4,'homura','qb','Hostile','キュゥべえを襲う'],[5,'mami','madoka','Protect','魔女から救う'],[6,'qb','madoka','Affection','愛らしい勧誘者'],
+[8,'madoka','mami','Affection','憧れの先輩'],[9,'homura','mami','Hostile','脅す'],[11,'witch','mami','Kill','マミの死'],[14,'kyoko','sayaka','Hostile','縄張り争い'],[15,'madoka','sayaka','Affection','親友'],
+[18,'others','sayaka','Hostile','仁美の宣戦'],[21,'kyoko','witch','Kill','心中'],[22,'qb','madoka','Exploit','冷酷な目的'],[23,'qb','sayaka','Exploit','騙していた'],
+[24,'madoka','homura','Protect','ほむらを救った（周回1）'],[32,'homura','madoka','Kill','まどかを撃った（周回3）'],[36,'homura','madoka','Protect','ずっと守っていた'],
+[40,'others','madoka','Affection','母が送り出す'],[41,'madoka','qb','Hostile','仕組みを覆す'],[44,'madoka','homura','Affection','リボンを託す']];
+var DEATH_S=[['madoka',4],['madoka',13],['kyoko',10],['mami',27],['sayaka',33],['kyoko',35]],CONCEPT_S=[['madoka',44]];
+var DEATH_A=[['mami',11],['sayaka',19],['kyoko',21]],CONCEPT_A=[['madoka',45]];
+var ACTS=[[1,8,'Intro'],[9,23,'Development'],[24,40,'Twist'],[41,47,'Conclusion']];
+var RT={'Hostile':{c:'#e5484d',w:2.2},'Kill':{c:'#e5484d',w:3.4},'Suspicion':{c:'#f76b15',w:2,d:'6 4'},'Alliance':{c:'#30a46c',w:2.2},'Affection':{c:'#d6409f',w:2.2},
+'Exploit':{c:'#0090ff',w:2},'Solicit':{c:'#d29922',w:2,d:'3 3'},'Protect':{c:'#6e56cf',w:2.4},'Contact':{c:'#8b949e',w:1.8}};
+var MK={same:{c:'#8b949e',n:'Same'},appearance:{c:'#d29922',n:'Appearance differs'},misread:{c:'#e5484d',n:'Misread',d:'6 3'},hidden:{c:'#8b949e',n:'Partly hidden',d:'3 3'},
+reveal:{c:'#0090ff',n:'Revealed later'},irony:{c:'#f76b15',n:'Irony',d:'1 3'}};
+var UK={misbelief:['#e5484d',0,'Misbelief'],surprise:['#e5484d',1,'Surprise'],reveal:['#0090ff',1,'Reveal'],irony:['#f76b15',1,'Dramatic irony']};
+var GPOS={madoka:[185,126],homura:[318,94],sayaka:[60,126],mami:[92,36],kyoko:[60,214],qb:[200,30],witch:[190,218],others:[322,200]};
+var MAPN=[
+{id:'T1',c:0,s:'希望と絶望の等価',col:'#e5484d'},{id:'T2',c:0,s:'自己犠牲と救済',col:'#d6409f'},{id:'T3',c:0,s:'執着としての友情',col:'#6e56cf'},{id:'T4',c:0,s:'契約と代償',col:'#d29922'},{id:'T5',c:0,s:'因果への反逆',col:'#3e63dd'},
+{id:'Y1',c:1,s:'ソウルジェム'},{id:'Y2',c:1,s:'グリーフシード'},{id:'Y3',c:1,s:'魔女の結界'},{id:'Y4',c:1,s:'時間の盾'},{id:'Y5',c:1,s:'リボン'},{id:'Y6',c:1,s:'眼鏡（周回の印）'},{id:'Y7',c:1,s:'円環の理'},{id:'Y8',c:1,s:'キュゥべえの無表情'},
+{id:'E1',c:2,s:'魔女から救う',ref:21},{id:'E2',c:2,s:'契約を迫る',ref:22},{id:'E3',c:2,s:'マミの死',ref:27},{id:'E4',c:2,s:'さやかの契約',ref:28},{id:'E5',c:2,s:'ジェムを投げる',ref:30},
+{id:'E6',c:2,s:'さやかの魔女化',ref:33},{id:'E7',c:2,s:'杏子の心中',ref:35},{id:'E8',c:2,s:'目的の説明',ref:34},{id:'E9',c:2,s:'やり直しの願い',ref:5},{id:'E10',c:2,s:'まどかを撃つ',ref:13},
+{id:'E11',c:2,s:'因果の集中',ref:36},{id:'E12',c:2,s:'魔女を消す願い',ref:40},{id:'E13',c:2,s:'全時間の書き換え',ref:41},{id:'E14',c:2,s:'リボンを託す',ref:43},
+{id:'R1',c:3,s:'契約で願いが叶う',rev:6},{id:'R2',c:3,s:'魂はジェムの中',rev:16},{id:'R3',c:3,s:'穢れ切ると魔女化',rev:20},{id:'R4',c:3,s:'種で穢れを浄化',rev:8},{id:'R5',c:3,s:'感情から熱量を回収',rev:22},
+{id:'R6',c:3,s:'遡行が因果を集める',rev:37},{id:'R7',c:3,s:'素質は因果の量',rev:37},{id:'R8',c:3,s:'願いは法則も変える',rev:41},{id:'R9',c:3,s:'盾で時間を戻す',rev:26}];
+var MED=[['T1','Y1'],['T1','Y2'],['T1','Y8',1],['T2','Y7'],['T2','Y5',1],['T3','Y4'],['T3','Y6',1],['T3','Y5'],['T4','Y1'],['T4','Y8'],['T5','Y7'],['T5','Y4',1],
+['Y3','E1'],['Y8','E2'],['Y8','E8'],['Y1','E5'],['Y1','E6'],['Y2','E6'],['Y3','E3'],['Y4','E9'],['Y6','E9',1],['Y4','E10'],['Y5','E14'],['Y7','E12'],['Y7','E13'],
+['T1','E4'],['T2','E7'],['T3','E10'],['T4','E11'],['T5','E12'],
+['E2','R1'],['E4','R1'],['E4','R2'],['E5','R2'],['E6','R3'],['E6','R4'],['E7','R3'],['E8','R5'],['E9','R1'],['E9','R9'],['E10','R3'],['E11','R6'],['E11','R7'],['E12','R1'],['E12','R8'],['E13','R8']];
+// Problems found with v0.3, re-evaluated: [n, anchor, status, title, note]
+var PROB=[
+['P1','a24','solved','語り順と物語内時間','観客の順番（A）と物語の順番（S）を別に持ち、どちらでも並べ替えられる。回想は S 番号の飛びと「↶」の印で見える。'],
+['P2','s9','open','同じ人物の複数の実体','周回3のマミ（S9〜S11）と本編のマミは別の実体。関係図は世界線ごとに計算できるが、人物の実体はまだ1つ。'],
+['P3','s12','partial','世界線ごとの関係','Stage の関係は、選んだ世界線とその継承元だけで計算する。観客から見える関係は Audience に別に持つ。'],
+['P4','a2','solved','見かけと真の関係','見かけ（A2 冷たい転校生）と真（S19 守るための警告）を、Appearance の写像でつなぐ。関係図も Stage と Audience で切り替わる。'],
+['P5','a3','solved','人物が観客より知る','ほむらの知識は Stage（S18）、観客の理解は Audience（A3）に置き、その差を写像で表す。'],
+['P6','s33','open','変身と同一性','さやか→魔女の同一性の継続は、Stage のモデルの問題として残る。'],
+['P7','s41','open','遡及的な改変','書き換え（S41）が過去の Stage の項目の成立を変える問題は残る。'],
+['P8','s44','open','存在の様態','概念化・代替可能な個体の状態の語彙は残る。'],
+['P9','a30','partial','回想の密度','Stage 順に並べると周回ごとにまとまり比較しやすいが、密度と横スクロールは残る。'],
+['P10','a34','solved','伏線の向き','伏線は Audience 側の装置。夢（A1）と回収（A34）はどちらも観客の観察で、写像先の S15 は物語ではずっと前だと分かる。'],
+['P11','s35','open','群れのレーン','魔女の個体の区別は残る。'],
+['P12','a20','solved','法則の開示時点','法則の開示は Audience 側の Reveal の写像。マップでは、観客の時点でまだ開示されていない法則を点線枠にする。'],
+['P13','s26','open','関係図の過密','直近に変わった関係だけにラベルを付ける対処のまま。'],
+['N1','s9','open','人物も観察者','マミは真実を伝えられても信じない。人物ごとの「見え方」も、Audience と同じ写像の仕組みで持てる（提案）。'],
+['N2','s17','open','描かれない出来事','描かれない周回（S17）や観客だけの反応（A12）は写像を持たない。意図した未写像か、書き忘れかを区別する印が要る。']];
+
+/* ================= MODEL ================= */
+var A={},S={};AUD.forEach(function(r){A['a'+r[0]]={id:'a'+r[0],n:r[0],lane:r[1],lb:r[2],x:r[3],ep:r[4],tag:r[5],side:'A'};});
+STG.forEach(function(r){var o={id:'s'+r[0],n:r[0],w:r[1],k:r[2],lb:r[5],x:r[6],rt:r[4],side:'S'};if(Array.isArray(r[3])){o.a=r[3][0];o.b=r[3][1];}else o.lane=r[3];S[o.id]=o;});
+var MP=MAPS.map(function(m){return {a:'a'+m[0],s:'s'+m[1],k:m[2],lb:m[3],x:m[4]};});
+MP.forEach(function(m){m.inv=MP.some(function(o){return A[o.a].n<A[m.a].n&&S[o.s].n>S[m.s].n;});});
+function mapsOf(id){return MP.filter(function(m){return m.a===id||m.s===id;});}
+function sortedIds(o){return Object.keys(o).sort(function(x,y){return o[x].n-o[y].n;});}
+// layout: primary side in order, secondary items aligned to their earliest linked primary
+function layout(mode){var P=mode==='A'?A:S,Q=mode==='A'?S:A,pk=mode==='A'?'a':'s',qk=mode==='A'?'s':'a';
+ var groups=[{slots:[]}],gOf={};sortedIds(P).forEach(function(pid){var g={slots:[{p:pid,q:null}]};groups.push(g);gOf[pid]=g;});
+ var placed={};
+ sortedIds(Q).forEach(function(qid){var links=MP.filter(function(m){return m[qk]===qid;}).map(function(m){return m[pk];});
+  if(!links.length)return;links.sort(function(x,y){return P[x].n-P[y].n;});var g=gOf[links[0]];
+  if(g.slots[0].q===null)g.slots[0].q=qid;else g.slots.push({p:null,q:qid});placed[qid]=g;});
+ sortedIds(Q).forEach(function(qid){if(placed[qid])return;var prev=null;sortedIds(Q).forEach(function(o){if(Q[o].n<Q[qid].n&&placed[o])prev=o;});
+  var g=prev?placed[prev]:groups[0],idx=0;g.slots.forEach(function(s,i){if(s.q===prev)idx=i+1;});g.slots.splice(prev?idx:g.slots.length,0,{p:null,q:qid});placed[qid]=g;});
+ var cols=[];groups.forEach(function(g){g.slots.forEach(function(s){var c={};c[pk]=s.p;c[qk]=s.q;cols.push(c);});});return cols;}
+
+/* ================= RENDER ================= */
+var NS='http://www.w3.org/2000/svg';
+function el(tag,at,par){var e=document.createElementNS(NS,tag);for(var k in at){if(at[k]!=null)e.setAttribute(k,at[k]);}if(par)par.appendChild(e);return e;}
+function tx(par,x,y,s,cls,anchor){var e=el('text',{x:x,y:y,'class':cls||null,'text-anchor':anchor||null},par);e.textContent=s;return e;}
+function fit(e,max){var l=e.getComputedTextLength();if(!l){var str=e.textContent||'';l=0;for(var i=0;i<str.length;i++){l+=str.charCodeAt(i)>255?12:7;}}if(l>max){e.setAttribute('textLength',max);e.setAttribute('lengthAdjust','spacingAndGlyphs');return max;}return l;}
+function rgba(h,a){var n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var SLOT=112,X0=30,HEAD=46,FSC='#8e4ec6',AC='#d29922';
+var ROWS=[{id:'pb',n:'Problems',h:24,sec:'X'},{id:'fs',n:'Foreshadowing',h:46,sec:'A'},{id:'und',n:'Understanding',h:40,sec:'A'},{id:'scn',n:'Scenes',h:40,sec:'A'},
+{id:'map',n:'Mapping',h:44,sec:'M'},{id:'wb',n:'STAGE',h:34,sec:'S'},{id:'world',n:'World',h:34,sec:'S',c:'#8b949e'}];
+CH.forEach(function(c){ROWS.push({id:c.id,n:c.n,h:32,sec:'S',c:c.c});});
+var RB={};var yy=HEAD;ROWS.forEach(function(r,i){r.i=i;r.y0=yy;r.cy=yy+r.h/2;yy+=r.h;RB[r.id]=r;});var TH=yy;
+var CHB={};CH.forEach(function(c){CHB[c.id]=c;});
+function X(i){return X0+i*SLOT;}
+var tsvg=document.getElementById('tsvg'),sc=document.getElementById('sc'),lanesDiv=document.getElementById('lanes');
+lanesDiv.style.height=TH+'px';
+(function(){function lab(top,h,txt,st,cls){var d=document.createElement('div');d.className='lane-l'+(cls?' '+cls:'');d.style.top=top+'px';d.style.height=h+'px';for(var k in st)d.style[k]=st[k];d.textContent=txt;lanesDiv.appendChild(d);return d;}
+ lab(0,HEAD,'',{});
+ ROWS.forEach(function(r){var d=lab(r.y0,r.h,'',{borderTop:'1px solid var(--bd)'});
+  if(r.sec==='A')d.style.background=rgba(AC,.07);if(r.sec==='M')d.style.background=rgba('#8b949e',.06);
+  var i=document.createElement('i');i.style.background=r.sec==='A'?AC:(r.c||'#8b949e');if(r.sec==='X'||r.sec==='M'||r.id==='wb')i.style.visibility='hidden';d.appendChild(i);
+  var t=document.createElement('span');t.textContent=r.n;if(r.id==='pb')t.style.color='#f76b15';if(r.sec==='M'||r.id==='pb')t.style.fontWeight='400';if(r.id==='wb'){t.style.color='#30a46c';t.style.fontSize='11px';t.style.letterSpacing='.08em';}d.appendChild(t);});
+ var sA=lab(RB.fs.y0-1,12,'AUDIENCE',{fontSize:'10px',height:'12px',color:AC,alignItems:'flex-start'},'sec');sA.style.top=(RB.fs.y0+1)+'px';
+
+ lab(4,16,'Acts',{fontWeight:'400',color:'var(--mu)'});lab(24,18,'Episodes',{fontWeight:'400',color:'var(--mu)'});})();
+var mode='A',cols=[],colOf={},cur=0,sel=null,showSame=true,chkOn=false,relMode='S',ISSUES=[];
+function actOf(n){for(var i=0;i<ACTS.length;i++)if(n>=ACTS[i][0]&&n<=ACTS[i][1])return ACTS[i][2];return '';}
+function anchorS(o){if(o.k==='ix'){var ya=RB[o.a].cy,yb=RB[o.b].cy;return Math.min(ya,yb);}return RB[o.lane].cy;}
+function anchorA(o){return RB[o.lane].cy;}
+function chip(par,x,y,s,max,opt){opt=opt||{};var g=el('g',{},par);var r=el('rect',{x:x,y:y-9,height:18,rx:3,'class':'lbg'},g);var t=tx(g,x+4,y+4,s,opt.bold?'b':null);if(opt.color)t.style.fill=opt.color;var w=fit(t,max||96);r.setAttribute('width',w+8);if(opt.stroke)r.style.stroke=opt.stroke;return g;}
+function midY(a,b){var ia=RB[a].i,ib=RB[b].i,lo=Math.min(ia,ib),hi=Math.max(ia,ib);if(hi-lo===1)return ROWS[hi].y0;var m=(RB[a].cy+RB[b].cy)/2,best=null;for(var k=lo+1;k<hi;k++){var c=ROWS[k].cy;if(best===null||Math.abs(c-m)<Math.abs(best-m))best=c;}return best-9;}
+var GRP={},gSel,gCur,gIss;
+function render(){cols=layout(mode);colOf={};cols.forEach(function(c,i){if(c.a)colOf[c.a]=i;if(c.s)colOf[c.s]=i;});
+ var TW=X(cols.length)+SLOT*0.4;tsvg.innerHTML='';tsvg.setAttribute('width',TW);tsvg.setAttribute('height',TH);tsvg.setAttribute('viewBox','0 0 '+TW+' '+TH);GRP={};
+ var defs=el('defs',{},tsvg);var mcols={};Object.keys(RT).forEach(function(k){mcols[RT[k].c]=1;});Object.keys(MK).forEach(function(k){mcols[MK[k].c]=1;});mcols[FSC]=1;mcols['#978365']=1;
+ Object.keys(mcols).forEach(function(c){var m=el('marker',{id:'m'+c.slice(1),viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:9,markerHeight:9,markerUnits:'userSpaceOnUse',orient:'auto-start-reverse'},defs);el('path',{d:'M0,1L10,5L0,9z',style:'fill:'+c},m);});
+ var gB=el('g',{},tsvg);
+ ROWS.forEach(function(r){if(r.sec==='A')el('rect',{x:0,y:r.y0,width:TW,height:r.h,style:'fill:'+rgba(AC,.07)},gB);if(r.sec==='M')el('rect',{x:0,y:r.y0,width:TW,height:r.h,style:'fill:'+rgba('#8b949e',.06)},gB);
+  el('line',{x1:0,y1:r.y0,x2:TW,y2:r.y0,'class':'grid'},gB);});
+ el('line',{x1:0,y1:RB.fs.y0,x2:TW,y2:RB.fs.y0,'class':'sep'},gB);el('line',{x1:0,y1:RB.wb.y0,x2:TW,y2:RB.wb.y0,'class':'sep'},gB);
+ // runs: acts, episodes (audience), worlds (stage)
+ function runs(key){var out=[],curR=null;cols.forEach(function(c,i){var v=key(c);if(v==null){curR=null;return;}if(curR&&curR.v===v&&curR.b===i-1){curR.b=i;}else{curR={v:v,a:i,b:i};out.push(curR);}});return out;}
+ runs(function(c){return c.a?actOf(A[c.a].n):null;}).forEach(function(r){var x=X(r.a)-SLOT*0.08,w=(r.b-r.a+1)*SLOT-4;el('rect',{x:x,y:3,width:w,height:18,rx:3,'class':'card'},gB);var t=tx(gB,x+5,16,r.v,'b');fit(t,w-8);});
+ runs(function(c){return c.a?A[c.a].ep:null;}).forEach(function(r){var x=X(r.a)-SLOT*0.08,w=(r.b-r.a+1)*SLOT-4;el('rect',{x:x,y:24,width:w,height:18,rx:3,style:'fill:'+rgba(AC,.12)+';stroke:'+rgba(AC,.5)},gB);var t=tx(gB,x+5,37,(w>70?'Ep ':'')+r.v,'mu');fit(t,w-8);});
+ runs(function(c){return c.s?S[c.s].w:null;}).forEach(function(r){var W=WORLDS[r.v],x=X(r.a)-SLOT*0.08,w=(r.b-r.a+1)*SLOT-4;
+  el('rect',{x:x,y:RB.wb.y0+2,width:w,height:RB.wb.h-4+RB.world.h+CH.length*32-2,style:'fill:'+rgba(W.c,.07)},gB);
+  el('rect',{x:x,y:RB.wb.y0+3,width:w,height:14,rx:3,style:'fill:'+rgba(W.c,.22)},gB);var t=tx(gB,x+5,RB.wb.y0+14,W.n,'b');t.style.fontSize='11px';fit(t,w-8);});
+ cols.forEach(function(c,i){if(c.s)tx(gB,X(i)-5,RB.wb.y0+30,'S'+S[c.s].n,'id','end');if(c.a)tx(gB,X(i)-5,RB.map.y0+12,'A'+A[c.a].n,'id','end');});
+ // foreshadowing (audience)
+ var gF=el('g',{},tsvg);FSH.forEach(function(f,lv){var a=colOf['a'+f[1]],b=colOf['a'+f[2]],x1=X(a),x2=X(b),y=RB.fs.y0+8+lv*8.5,yd=RB.fs.y0+RB.fs.h-8;
+  var g=el('g',{'class':'it','data-id':f[0]},gF);var st='stroke:'+FSC+';stroke-width:1.8;fill:none'+(f[4]?';stroke-dasharray:5 3':'');
+  el('path',{d:'M'+x1+','+yd+'L'+x1+','+y+'L'+x2+','+y+'L'+x2+','+(yd-6),style:'stroke:transparent;stroke-width:8;fill:none'},g);
+  el('path',{d:'M'+x1+','+yd+'L'+x1+','+y+'L'+x2+','+y+'L'+x2+','+(yd-6),style:st,'marker-end':'url(#m8e4ec6)'},g);
+  el('path',{d:'M'+x1+','+(yd-6)+'l6,6l-6,6l-6,-6z','class':'lbg',style:'stroke:'+FSC+';stroke-width:1.8'},g);
+  el('path',{d:'M'+x2+','+(yd-6+6)+'l6,6l-6,6l-6,-6z',style:'fill:'+FSC},g);
+  var cx=x1+9,c=chip(g,cx,yd-1,f[3],80,{color:FSC,stroke:FSC});GRP[f[0]]={g:g,ax:x1,ay:yd};});
+ // mapping edges
+ var gM=el('g',{},tsvg),gML=el('g',{},tsvg);var chipDone={};
+ MP.forEach(function(m,mi){var ao=A[m.a],so=S[m.s],xa=X(colOf[m.a]),xs=X(colOf[m.s]),ya=anchorA(ao)+7,ys=anchorS(so)-(so.k==='ix'?0:6),ym=RB.map.y0+28;
+  if(m.k==='same'&&!m.inv&&!showSame)return;var K=MK[m.k];var col=m.k==='same'?(m.inv?FSC:'#8b949e'):K.c;
+  var g=el('g',{'class':'it','data-id':'m'+mi},gM);var d=(xa===xs)?'M'+xa+','+ya+'L'+xs+','+ys:'M'+xa+','+ya+'L'+xa+','+(ym-6)+'L'+xs+','+(RB.wb.y0+2)+'L'+xs+','+ys;
+  el('path',{d:d,style:'stroke:transparent;stroke-width:10;fill:none'},g);
+  el('path',{d:d,style:'fill:none;stroke:'+col+';stroke-width:'+(m.k==='same'?1.1:2)+';opacity:'+(m.k==='same'&&!m.inv?.5:1)+(K.d?';stroke-dasharray:'+K.d:'')},g);
+  GRP['m'+mi]={g:g,ax:xa,ay:ym};
+  var txt=(m.inv?'↶ ':'')+(m.k==='same'?(m.inv?'earlier':''):m.lb);
+  if(txt&&!chipDone[m.a]){chipDone[m.a]=1;var cg=chip(gML,xa+5,ym,txt,96,{color:m.k==='same'?FSC:K.c,stroke:col});cg.setAttribute('class','it');cg.setAttribute('data-id','m'+mi);}});
+ // stage interactions
+ var gV=el('g',{},tsvg);
+ Object.keys(S).forEach(function(id){var o=S[id];if(o.k!=='ix')return;var x=X(colOf[id]),ya=RB[o.a].cy,yb=RB[o.b].cy,dir=yb>ya?1:-1,r=RT[o.rt];
+  var g=el('g',{'class':'it','data-id':id},gV);el('line',{x1:x,y1:ya,x2:x,y2:yb,style:'stroke:transparent;stroke-width:12'},g);
+  el('line',{x1:x,y1:ya+dir*4,x2:x,y2:yb-dir*6,'marker-end':'url(#m'+r.c.slice(1)+')',style:'stroke:'+r.c+';stroke-width:'+r.w+(r.d?';stroke-dasharray:'+r.d:'')},g);
+  el('circle',{cx:x,cy:ya,r:4,style:'fill:'+CHB[o.a].c},g);var ly=midY(o.a,o.b);chip(g,x+5,ly+(RB[o.a].i+1===RB[o.b].i||RB[o.b].i+1===RB[o.a].i?9:0),o.lb,98,{bold:1});GRP[id]={g:g,ax:x,ay:ly};});
+ // stage events / knowledge / retro
+ var gN=el('g',{},tsvg);
+ Object.keys(S).forEach(function(id){var o=S[id];if(o.k==='ix')return;var x=X(colOf[id]),r=RB[o.lane],cy=r.cy,col=r.c||'#8b949e';var g=el('g',{'class':'it','data-id':id},gN);
+  el('rect',{x:x-8,y:cy-12,width:SLOT-10,height:22,style:'fill:transparent'},g);
+  if(o.k==='retro'){el('line',{x1:x,y1:cy+8,x2:X(0)-10,y2:cy+8,'marker-end':'url(#m978365)',style:'stroke:#978365;stroke-width:2;stroke-dasharray:8 4'},g);el('circle',{cx:x,cy:cy,r:5.5,style:'fill:#978365'},g);}
+  else if(o.k==='know')el('path',{d:'M'+x+','+(cy-6)+'L'+(x+6)+','+(cy+5)+'L'+(x-6)+','+(cy+5)+'z','class':'lbg',style:'stroke:#0090ff;stroke-width:1.8'},g);
+  else el('circle',{cx:x,cy:cy,r:5.5,style:'fill:'+col},g);
+  var unseen=!mapsOf(id).length;var t=tx(g,x+9,cy-3,o.lb,unseen?'mu':null);fit(t,94);if(unseen){t.style.fontStyle='italic';}GRP[id]={g:g,ax:x,ay:cy};});
+ // audience items
+ Object.keys(A).forEach(function(id){var o=A[id],x=X(colOf[id]),r=RB[o.lane],cy=r.cy;var g=el('g',{'class':'it','data-id':id},gN);
+  el('rect',{x:x-8,y:cy-12,width:SLOT-10,height:22,style:'fill:transparent'},g);
+  if(o.lane==='scn'){var pc=CHB[o.tag]?CHB[o.tag].c:'#8b949e';el('rect',{x:x-6,y:cy-6,width:12,height:12,rx:2,style:'fill:'+rgba(pc,.25)+';stroke:'+pc+';stroke-width:1.8'},g);}
+  else{var u=UK[o.tag];el('path',{d:'M'+x+','+(cy-6)+'L'+(x+6)+','+(cy+5)+'L'+(x-6)+','+(cy+5)+'z',style:u[1]?'fill:'+u[0]:'fill:var(--cd);stroke:'+u[0]+';stroke-width:1.8'},g);}
+  var t=tx(g,x+9,cy-3,o.lb,null);fit(t,94);if(!mapsOf(id).length)t.style.fontStyle='italic';GRP[id]={g:g,ax:x,ay:cy};});
+ // problems
+ var gP=el('g',{},tsvg);var used={};
+ PROB.forEach(function(p){var c=colOf[p[1]];if(c==null)return;var k=c;used[k]=(used[k]||0)+1;var x=X(c)-16+(used[k]-1)*34,y=RB.pb.y0+3;
+  var col=p[2]==='solved'?'#30a46c':(p[2]==='partial'?'#d29922':'#f76b15');var g=el('g',{'class':'pb','data-p':p[0]},gP);
+  el('rect',{x:x,y:y,width:30,height:18,rx:9,style:'fill:'+rgba(col,.16)+';stroke:'+col+';stroke-width:1.2'},g);tx(g,x+15,y+13,p[0],null,'middle');});
+ gIss=el('g',{},tsvg);gSel=el('g',{},tsvg);gCur=el('g',{'pointer-events':'none'},tsvg);
+ if(!document.getElementById('bPb').classList.contains('on'))gP.style.display='none';
+ rng.max=cols.length-1;applyIssues();}
+
+/* ---- cursor & selection ---- */
+var rng=document.getElementById('rng');
+function nearest(side,c){for(var i=c;i>=0;i--){var v=cols[i][side==='A'?'a':'s'];if(v)return v;}return null;}
+function drawCursor(){gCur.innerHTML='';var x=X(cur);el('line',{x1:x,y1:22,x2:x,y2:TH,'class':'cur'},gCur);}
+function curInfo(){var a=nearest('A',cur),s=nearest('S',cur);return {a:a?A[a]:null,s:s?S[s]:null};}
+function setCursor(c,scroll){cur=Math.max(0,Math.min(cols.length-1,Math.round(c)));rng.value=cur;drawCursor();var ci=curInfo();
+ document.getElementById('tlab').textContent='Audience '+(ci.a?'A'+ci.a.n+' (Ep '+ci.a.ep+')':'—')+'   ·   Stage '+(ci.s?'S'+ci.s.n+' ('+WORLDS[ci.s.w].n+')':'—');drawRel();applyLawRev();
+ if(scroll){var x=X(cur);if(x<sc.scrollLeft+70||x>sc.scrollLeft+sc.clientWidth-70)sc.scrollLeft=x-sc.clientWidth/2;}}
+rng.addEventListener('input',function(){setCursor(+rng.value,true);});
+var drag=false;function cAt(ev){var r=tsvg.getBoundingClientRect();return (ev.clientX-r.left-X0)/SLOT;}
+tsvg.addEventListener('pointerdown',function(ev){var r=tsvg.getBoundingClientRect();if(ev.clientY-r.top<HEAD){drag=true;tsvg.setPointerCapture(ev.pointerId);setCursor(cAt(ev),false);}});
+tsvg.addEventListener('pointermove',function(ev){if(drag)setCursor(cAt(ev),false);});
+tsvg.addEventListener('pointerup',function(){drag=false;});
+tsvg.addEventListener('click',function(ev){var p=ev.target.closest('[data-p]');if(p){showProblem(p.getAttribute('data-p'));return;}var g=ev.target.closest('[data-id]');if(g){select(g.getAttribute('data-id'),false);return;}
+ var r=tsvg.getBoundingClientRect();if(ev.clientY-r.top>=HEAD)setCursor(cAt(ev),false);});
+var det=document.getElementById('det');function addLine(h){var d=document.createElement('div');d.innerHTML=h;det.appendChild(d);}
+function halo(id,strong){var G=GRP[id];if(!G)return;var bb=G.g.getBBox();el('rect',{x:bb.x-4,y:bb.y-4,width:bb.width+8,height:bb.height+8,rx:5,'class':'halo',style:strong?null:'opacity:.6'},gSel);}
+function nm(o){return (o.side==='A'?'A':'S')+o.n+' '+o.lb;}
+function mapDesc(m,from){var o=from==='A'?S[m.s]:A[m.a];return nm(o)+'（'+MK[m.k].n+(m.inv?' · ↶ out of order':'')+(m.lb?'：'+m.lb:'')+'）';}
+function select(id,scroll){sel=id;gSel.innerHTML='';det.innerHTML='';var linked=[];
+ if(id.charAt(0)==='m'&&/^m\d+$/.test(id)){var m=MP[+id.slice(1)];halo(m.a,1);halo(m.s,1);setCursor(colOf[m.a],scroll);
+  addLine('<span class="k">Mapping · '+esc(MK[m.k].n)+(m.inv?' · ↶ out of order':'')+'</span>'+esc(nm(A[m.a]))+'  →  '+esc(nm(S[m.s])));
+  addLine('<span class="sub">'+esc(m.x||(m.inv?'観客には、物語ではもっと前に起きた出来事として後から示される。':'観察と出来事が一致する。'))+'</span>');hlMap(['s'+S[m.s].n]);return;}
+ var f=FSH.filter(function(q){return q[0]===id;})[0];
+ if(f){halo(id,1);halo('a'+f[1]);halo('a'+f[2]);setCursor(colOf['a'+f[2]],scroll);addLine('<span class="k">Foreshadowing (audience)</span>'+esc(f[3])+(f[4]?'（観客に意図を伏せた伏線）':''));
+  addLine('<span class="sub">Setup: '+esc(nm(A['a'+f[1]]))+'  →  Payoff: '+esc(nm(A['a'+f[2]]))+'。どちらも観客の観察。写像先の Stage の順番は下の線で確かめる。</span>');hlMap([]);return;}
+ var o=A[id]||S[id];if(!o)return;halo(id,1);setCursor(colOf[id],scroll);var ms=mapsOf(id);ms.forEach(function(m){halo(o.side==='A'?m.s:m.a);});
+ if(o.side==='A'){var kind=o.lane==='scn'?'Scene'+(CHB[o.tag]?' · POV '+CHB[o.tag].n:''):'Understanding · '+UK[o.tag][2];
+  addLine('<span class="k">Audience A'+o.n+' · '+esc(kind)+' · Ep '+o.ep+'</span><b>'+esc(o.lb)+'</b>：'+esc(o.x));
+  var fs=FSH.filter(function(q){return 'a'+q[1]===id||'a'+q[2]===id;}).map(function(q){return ('a'+q[1]===id?'Sets up':'Pays off')+' 「'+q[3]+'」';});
+  addLine('<span class="sub">'+esc((ms.length?'Observes: '+ms.map(function(m){return mapDesc(m,'A');}).join('、'):'Audience only（Stage に対応する出来事なし）')+(fs.length?'　|　'+fs.join('、'):''))+'</span>');
+  hlMap(ms.map(function(m){return m.s;}));}
+ else{var who=o.k==='ix'?CHB[o.a].n+' → '+CHB[o.b].n:(o.lane==='world'?'World':CHB[o.lane].n);
+  addLine('<span class="k">Stage S'+o.n+' · '+(o.k==='ix'?'Interaction · '+o.rt:o.k==='know'?'Knowledge':o.k==='retro'?'Retroactive change':'Event')+' · '+esc(WORLDS[o.w].n)+'</span>'+esc(who)+'　<b>'+esc(o.lb)+'</b>：'+esc(o.x));
+  addLine('<span class="sub">'+esc(ms.length?'Observed by the audience as: '+ms.map(function(m){return mapDesc(m,'S');}).join('、'):'Not observed by the audience（描かれない出来事）')+'</span>');hlMap([id]);}}
+function showProblem(n){var p=PROB.filter(function(q){return q[0]===n;})[0];gSel.innerHTML='';det.innerHTML='';halo(p[1],1);setCursor(colOf[p[1]],true);
+ var st={solved:'Solved by the Audience/Stage split',partial:'Partly solved',open:'Remains (stage model)'}[p[2]];
+ addLine('<span class="k" style="color:'+(p[2]==='solved'?'#30a46c':p[2]==='partial'?'#d29922':'#f76b15')+'">'+n+' · '+st+'</span><b>'+esc(p[3])+'</b>');addLine('<span class="sub">'+esc(p[4])+'</span>');}
+document.getElementById('oA').addEventListener('click',function(){setMode('A');});document.getElementById('oS').addEventListener('click',function(){setMode('S');});
+function setMode(m){mode=m;document.getElementById('oA').classList.toggle('on',m==='A');document.getElementById('oS').classList.toggle('on',m==='S');var keep=sel;render();if(keep)select(keep,true);else setCursor(0,true);}
+document.getElementById('bSame').addEventListener('click',function(){showSame=this.classList.toggle('on');var keep=sel;render();if(keep)select(keep,true);});
+document.getElementById('bPb').addEventListener('click',function(){this.classList.toggle('on');var keep=sel;render();if(keep)select(keep,true);});
+
+/* ---- relationships ---- */
+var rsvg=document.getElementById('rsvg');
+document.getElementById('rS').addEventListener('click',function(){relMode='S';this.classList.add('on');document.getElementById('rA').classList.remove('on');drawRel();});
+document.getElementById('rA').addEventListener('click',function(){relMode='A';this.classList.add('on');document.getElementById('rS').classList.remove('on');drawRel();});
+function drawRel(){rsvg.innerHTML='';var d=el('defs',{},rsvg);Object.keys(RT).forEach(function(k){var m=el('marker',{id:'r'+RT[k].c.slice(1),viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:8,markerHeight:8,markerUnits:'userSpaceOnUse',orient:'auto'},d);el('path',{d:'M0,1L10,5L0,9z',style:'fill:'+RT[k].c},m);});
+ var ci=curInfo(),list,t,lin=null,dead={},cpt={},vis={},label;
+ if(relMode==='S'){if(!ci.s){document.getElementById('rlab').textContent='Relationships';return;}t=ci.s.n;lin=WORLDS[ci.s.w].lin;
+  var ok=function(n){var o=S['s'+n];return o&&lin.indexOf(o.w)>=0&&n<=t;};list=RELS.filter(function(r){return ok(r[0]);});
+  DEATH_S.forEach(function(x){if(ok(x[1]))dead[x[0]]=1;});CONCEPT_S.forEach(function(x){if(ok(x[1]))cpt[x[0]]=1;});
+  Object.keys(S).forEach(function(id){var o=S[id];if(!ok(o.n))return;if(o.k==='ix'){vis[o.a]=1;vis[o.b]=1;}else if(CHB[o.lane])vis[o.lane]=1;});
+  label='Stage · S'+t+' · '+WORLDS[ci.s.w].n+(lin.length>1?' (+'+lin.slice(1).map(function(w){return WORLDS[w].n;}).join(', ')+')':'');}
+ else{if(!ci.a){document.getElementById('rlab').textContent='Relationships';return;}t=ci.a.n;list=RELA.filter(function(r){return r[0]<=t;});
+  DEATH_A.forEach(function(x){if(x[1]<=t)dead[x[0]]=1;});CONCEPT_A.forEach(function(x){if(x[1]<=t)cpt[x[0]]=1;});list.forEach(function(r){vis[r[1]]=1;vis[r[2]]=1;});
+  label='Audience · A'+t+' · Ep '+ci.a.ep;}
+ document.getElementById('rlab').textContent=label;
+ var st={},order=list.map(function(r){return r[0];});list.forEach(function(r){var k=r[1]+'>'+r[2],p=st[k];st[k]={a:r[1],b:r[2],ty:r[3],lab:r[4],t:r[0],prev:p?p.ty:null};});
+ var recentSet=order.slice(-2);var gE=el('g',{},rsvg),gL=el('g',{},rsvg),gNd=el('g',{},rsvg);
+ Object.keys(st).forEach(function(k){var s=st[k];if(!vis[s.a]||!vis[s.b])return;var recent=recentSet.indexOf(s.t)>=0,fade=(dead[s.a]||dead[s.b])&&!recent;var rev=st[s.b+'>'+s.a];
+  var p1=GPOS[s.a],p2=GPOS[s.b],dx=p2[0]-p1[0],dy=p2[1]-p1[1],ln=Math.hypot(dx,dy),ux=dx/ln,uy=dy/ln,nx=-uy,ny=ux,off=rev?6:0;
+  var sx=p1[0]+ux*18+nx*off,sy=p1[1]+uy*18+ny*off,ex=p2[0]-ux*19+nx*off,ey=p2[1]-uy*19+ny*off,r=RT[s.ty];
+  var ln2=el('line',{x1:sx,y1:sy,x2:ex,y2:ey,'marker-end':'url(#r'+r.c.slice(1)+')',style:'stroke:'+r.c+';stroke-width:'+(recent?r.w+1.6:r.w)+(r.d?';stroke-dasharray:'+r.d:'')+';opacity:'+(fade?.3:1)},gE);
+  el('title',{},ln2).textContent=CH.filter(function(c){return c.id===s.a;})[0].n+' → '+CH.filter(function(c){return c.id===s.b;})[0].n+': '+s.ty+'（'+s.lab+'）';
+  if(!recent||fade)return;var lo=rev?12:0,fr=rev?0.4:0.5,mx=sx+(ex-sx)*fr+nx*lo,my=sy+(ey-sy)*fr+ny*lo;var lab=s.ty+(s.prev&&s.prev!==s.ty?' ← '+s.prev:'');
+  var g=el('g',{},gL);var tt=tx(g,mx,my+4,lab,'b','middle');var w=fit(tt,110);g.insertBefore(el('rect',{x:mx-w/2-4,y:my-9,width:w+8,height:18,rx:3,'class':'lbg',style:'stroke:'+r.c}),tt);});
+ CH.forEach(function(c){if(!vis[c.id])return;var p=GPOS[c.id];
+  el('circle',{cx:p[0],cy:p[1],r:15,style:'fill:'+rgba(c.c,.18)+';stroke:'+c.c+';stroke-width:2'+(dead[c.id]?';stroke-dasharray:4 3':cpt[c.id]?';stroke-dasharray:1 3':'')},gNd);
+  tx(gNd,p[0],p[1]+5,c.n.length>2?c.n.slice(0,1):c.n,'b','middle');var below=p[1]<170?p[1]+31:p[1]-21;if(c.id==='witch'||c.id==='kyoko'||c.id==='others')below=p[1]+31;if(c.id==='qb')below=p[1]-21;
+  var suf=dead[c.id]?' (dead)':(cpt[c.id]?' (concept)':'');if(c.n.length>2||suf)tx(gNd,p[0],below,(c.n.length>2?c.n:'')+suf,null,'middle');});
+ var box=document.getElementById('rchg');box.innerHTML='';var last=list.slice(-3).reverse();var h=document.createElement('div');h.textContent=relMode==='S'?'Recent stage changes (this world line):':'Recent perceived changes:';box.appendChild(h);
+ last.forEach(function(r){var dv=document.createElement('div');dv.textContent=(relMode==='S'?'S':'A')+r[0]+'  '+CH.filter(function(c){return c.id===r[1];})[0].n+' → '+CH.filter(function(c){return c.id===r[2];})[0].n+': '+r[3]+'（'+r[4]+'）';box.appendChild(dv);});}
+
+/* ---- map ---- */
+var msvg=document.getElementById('msvg'),mapbox=document.getElementById('mapbox'),MPOS={},MB={},mapOn=null;MAPN.forEach(function(n){MB[n.id]=n;});
+function chain(ids){var on={};ids.forEach(function(i){on[i]=1;});[1,-1].forEach(function(dir){var fr=ids.slice();while(fr.length){var nx=[];fr.forEach(function(id){MED.forEach(function(e){var o=e[0]===id?e[1]:(e[1]===id?e[0]:null);if(!o)return;if((MB[o].c-MB[id].c)*dir>0&&!on[o]){on[o]=1;nx.push(o);}});});fr=nx;}});return on;}
+function drawMap(){var W=Math.max(420,mapbox.clientWidth),H=320,gap=24,cw=(W-3*gap)/4;msvg.setAttribute('width',W);msvg.setAttribute('viewBox','0 0 '+W+' '+H);msvg.innerHTML='';
+ ['Themes','Symbols & metaphors','Stage events','Laws'].forEach(function(c,i){fit(tx(msvg,i*(cw+gap)+2,14,c,'mu'),cw);});
+ [0,1,2,3].forEach(function(c){var ns=MAPN.filter(function(n){return n.c===c;}),sp=(H-24)/ns.length;ns.forEach(function(n,i){MPOS[n.id]={x:c*(cw+gap),y:22+(i+.5)*sp-11,w:cw,h:22};});});
+ var gE=el('g',{},msvg);MED.forEach(function(e){var a=MPOS[e[0]],b=MPOS[e[1]],x1=a.x+a.w,y1=a.y+11,x2=b.x,y2=b.y+11,dx=(x2-x1)/2;e.el=el('path',{d:'M'+x1+','+y1+'C'+(x1+dx)+','+y1+' '+(x2-dx)+','+y2+' '+x2+','+y2,'class':'me',style:e[2]?'stroke-dasharray:5 4':null},gE);});
+ MAPN.forEach(function(n){var p=MPOS[n.id],g=el('g',{'class':'mn','data-m':n.id},msvg);n.el=g;el('rect',{x:p.x,y:p.y,width:p.w,height:p.h,rx:4,'class':'card'},g);
+  if(n.col)el('rect',{x:p.x,y:p.y,width:5,height:p.h,style:'fill:'+n.col},g);var t=tx(g,p.x+(n.col?10:6),p.y+15,(n.ref?'S'+n.ref+' ':'')+n.s,n.c===0?'b':null);fit(t,p.w-(n.col?14:10));});
+ applyMap();applyLawRev();}
+function hlMap(sids){var ids=MAPN.filter(function(n){return n.ref&&sids.indexOf('s'+n.ref)>=0;}).map(function(n){return n.id;});mapOn=ids.length?chain(ids):null;applyMap();applyLawRev();}
+function applyMap(){MAPN.forEach(function(n){if(!n.el)return;n.el.classList.toggle('dim',!!mapOn&&!mapOn[n.id]);n.el.classList.toggle('on',!!mapOn&&!!mapOn[n.id]);});
+ MED.forEach(function(e){if(!e.el)return;var on=mapOn&&mapOn[e[0]]&&mapOn[e[1]];e.el.classList.toggle('on',!!on);e.el.classList.toggle('dim',!!mapOn&&!on);});}
+function applyLawRev(){var ci=curInfo(),an=ci.a?ci.a.n:0;MAPN.forEach(function(n){if(n.c!==3||!n.el)return;var r=n.el.querySelector('rect.card');var hid=n.rev>an;r.style.strokeDasharray=hid?'4 3':'';if(!(mapOn))n.el.style.opacity=hid?'.55':'';else n.el.style.opacity='';});}
+msvg.addEventListener('click',function(ev){var g=ev.target.closest('[data-m]');if(!g){mapOn=null;applyMap();applyLawRev();return;}var n=MB[g.getAttribute('data-m')];if(n.ref){select('s'+n.ref,true);return;}
+ mapOn=chain([n.id]);applyMap();applyLawRev();det.innerHTML='';gSel.innerHTML='';
+ addLine('<span class="k">'+['Theme','Symbol','Stage event','Law'][n.c]+'</span>'+esc(n.s)+(n.rev?'　<span class="sub">Revealed to the audience at A'+n.rev+'</span>':''));
+ var ev2=MAPN.filter(function(m){return m.c===2&&mapOn[m.id];}).map(function(m){return 'S'+m.ref+' '+m.s;});addLine('<span class="sub">Linked stage events: '+esc(ev2.join('、')||'none')+'</span>');});
+
+/* ---- consistency check ---- */
+function computeIssues(){var out=[];
+ var unseen=Object.keys(S).filter(function(id){return !mapsOf(id).length;});out.push(['Stage events never observed',unseen,unseen.map(function(i){return 'S'+S[i].n;}).join('、')||'none']);
+ var aonly=Object.keys(A).filter(function(id){return !mapsOf(id).length;});out.push(['Audience-only items',aonly,aonly.map(function(i){return 'A'+A[i].n;}).join('、')||'none']);
+ var unres=MP.filter(function(m){if(['appearance','misread','hidden'].indexOf(m.k)<0)return false;return !MP.some(function(o){return o.s===m.s&&A[o.a].n>A[m.a].n&&(o.k==='reveal'||o.k==='same');});});
+ out.push(['Misdirection never resolved',unres.map(function(m){return m.a;}),unres.map(function(m){return 'A'+A[m.a].n+'→S'+S[m.s].n;}).join('、')||'none']);
+ var inv=MP.filter(function(m){return m.inv;});out.push(['Shown out of stage order',[],inv.length+' mappings']);return out;}
+function applyIssues(){gIss.innerHTML='';if(!chkOn)return;ISSUES.forEach(function(is){is[1].forEach(function(id){var G=GRP[id];if(G)el('circle',{cx:G.ax,cy:G.ay,r:11,'class':'iss'},gIss);});});}
+document.getElementById('bChk').addEventListener('click',function(){chkOn=this.classList.toggle('on');ISSUES=computeIssues();applyIssues();
+ if(chkOn){det.innerHTML='';gSel.innerHTML='';addLine('<span class="k">Consistency check</span>orange rings mark the items');addLine('<span class="sub">'+esc(ISSUES.map(function(i){return i[0]+': '+i[2];}).join('　|　'))+'</span>');}});
+
+/* ---- legend ---- */
+function sw(c,l,d){return '<span class="k"><span class="sw" style="border-top-color:'+c+';border-top-style:'+(d||'solid')+'"></span>'+l+'</span>';}
+function sh(ch,c,l){return '<span class="k"><span class="sh" style="color:'+c+'">'+ch+'</span>'+l+'</span>';}
+document.getElementById('legend').innerHTML='Mapping (audience → stage): '+Object.keys(MK).map(function(k){var m=MK[k];return sw(m.c,m.n,m.d?(m.d==='1 3'?'dotted':'dashed'):'solid');}).join('')+sw(FSC,'↶ shown out of stage order')+
+ '<br>Audience: '+sh('■','#8b949e','Scene (color = POV)')+sh('△','#e5484d','Misbelief')+sh('▲','#0090ff','Reveal')+sh('▲','#e5484d','Surprise')+sh('▲','#f76b15','Irony')+sh('◇',FSC,'Setup')+sh('◆',FSC,'Payoff')+'<span class="k"><i>italic</i> = no mapping</span>'+
+ '<br>Stage: '+Object.keys(RT).map(function(k){var r=RT[k];return sw(r.c,k,r.d?(r.d==='6 4'?'dashed':'dotted'):'solid');}).join('')+sh('△','#0090ff','Knowledge')+sw('#978365','Retroactive change','dashed')+
+ ' · P-badges: <span style="color:#30a46c">solved</span> / <span style="color:#d29922">partly</span> / <span style="color:#f76b15">remains</span>';
+
+render();drawMap();new ResizeObserver(function(){drawMap();}).observe(mapbox);
+select('a2',true);
+})();
+</script></body></html>
