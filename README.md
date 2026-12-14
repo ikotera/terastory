@@ -4,7 +4,7 @@
 
 ## 状態
 
-計画段階です（v0.3.2）。GUI は英語、当面は macOS のみで、将来の Windows・Linux 版に備えた移植性のある設計にします（[PLAN.md](PLAN.md) §4.6）。AI エージェント向けの入口は AGENTS.md です。実装はまだありません。計画は [PLAN.md](PLAN.md)、要望は [WISHLIST.md](WISHLIST.md) にあります。
+計画段階です（v0.3.3）。GUI は英語、当面は macOS のみで、将来の Windows・Linux 版に備えた移植性のある設計にします（[PLAN.md](PLAN.md) §4.6）。AI エージェント向けの入口は AGENTS.md です。実装はまだありません。計画は [PLAN.md](PLAN.md)、要望は [WISHLIST.md](WISHLIST.md) にあります。
 
 ## 試作
 
