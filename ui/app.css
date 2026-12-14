@@ -1,0 +1,6 @@
+:root { color-scheme: light dark; }
+html, body { margin: 0; height: 100%; font: 13px -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", "Noto Sans CJK JP", sans-serif; }
+body { display: flex; flex-direction: column; background: Canvas; color: CanvasText; }
+#main { flex: 1; display: flex; align-items: center; justify-content: center; }
+#statusbar { height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border-top: 1px solid color-mix(in srgb, CanvasText 15%, transparent); font-size: 11px; }
+.muted { opacity: 0.6; }

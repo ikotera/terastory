@@ -1,0 +1,57 @@
+{
+ "tauri-empty": {
+  "first_paint_ms": [
+   1581.5,
+   1279.6,
+   1344.2
+  ],
+  "median": 1344.2,
+  "log": [
+   "TS_STAT first_paint mode=empty since_launch_ms=1581.5 since_page_ms=136.0 main_to_config_ms=1482.6 visibility=visible version_shown=v0.3.3 dpr=2",
+   "TS_STAT first_paint mode=empty since_launch_ms=1279.6 since_page_ms=443.0 main_to_config_ms=831.0 visibility=visible version_shown=v0.3.3 dpr=2",
+   "TS_STAT first_paint mode=empty since_launch_ms=1344.2 since_page_ms=334.0 main_to_config_ms=1237.1 visibility=visible version_shown=v0.3.3 dpr=2"
+  ]
+ },
+ "tauri-svg": {
+  "first_paint_ms": [
+   1671.3,
+   1619.2,
+   1604.1
+  ],
+  "median": 1619.2,
+  "log": [
+   "TS_STAT load mode=svg ipc_ms=44.0 parse_ms=13.0 first_render_ms=131.0 rows=1991 nodes=5676 map_edges=3000 dom_nodes=443",
+   "TS_STAT first_paint mode=svg since_launch_ms=1671.3 since_page_ms=546.0 main_to_config_ms=1240.4 visibility=visible version_shown=v0.3.3 dpr=2",
+   "TS_STAT load mode=svg ipc_ms=141.0 parse_ms=13.0 first_render_ms=51.0 rows=1991 nodes=5676 map_edges=3000 dom_nodes=443",
+   "TS_STAT first_paint mode=svg since_launch_ms=1619.2 since_page_ms=698.0 main_to_config_ms=917.9 visibility=visible version_shown=v0.3.3 dpr=2",
+   "TS_STAT load mode=svg ipc_ms=35.0 parse_ms=15.0 first_render_ms=47.0 rows=1991 nodes=5676 map_edges=3000 dom_nodes=443",
+   "TS_STAT first_paint mode=svg since_launch_ms=1604.1 since_page_ms=486.0 main_to_config_ms=1311.7 visibility=visible version_shown=v0.3.3 dpr=2"
+  ]
+ },
+ "gpui-empty": {
+  "first_paint_ms": [
+   2738.8,
+   287.3,
+   236.9
+  ],
+  "median": 287.3,
+  "log": [
+   "TS_STAT first_paint mode=gpui-empty since_launch_ms=2738.8 first_render_since_main_ms=1922.4 since_main_ms=2006.5 version_shown=v0.3.3",
+   "TS_STAT first_paint mode=gpui-empty since_launch_ms=287.3 first_render_since_main_ms=214.6 since_main_ms=259.1 version_shown=v0.3.3",
+   "TS_STAT first_paint mode=gpui-empty since_launch_ms=236.9 first_render_since_main_ms=177.1 since_main_ms=212.0 version_shown=v0.3.3"
+  ]
+ },
+ "gpui-timeline": {
+  "first_paint_ms": [
+   334.2,
+   340.5,
+   269.6
+  ],
+  "median": 334.2,
+  "log": [
+   "TS_STAT first_paint mode=gpui since_launch_ms=334.2 first_render_since_main_ms=203.0 since_main_ms=310.2 version_shown=v0.3.3",
+   "TS_STAT first_paint mode=gpui since_launch_ms=340.5 first_render_since_main_ms=216.5 since_main_ms=317.5 version_shown=v0.3.3",
+   "TS_STAT first_paint mode=gpui since_launch_ms=269.6 first_render_since_main_ms=176.1 since_main_ms=244.4 version_shown=v0.3.3"
+  ]
+ }
+}

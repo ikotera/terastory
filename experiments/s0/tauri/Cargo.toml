@@ -1,0 +1,33 @@
+# S0 の候補: Tauri 2（WebView）。SVG（仮想化）・SVG（全描画）・Canvas の3つの描き方を同じ窓で切り替える。
+# 本体のワークスペースとは別（experiments/s0/README.md）。ビルドの成果物はスクラッチの CARGO_TARGET_DIR に置く。
+[workspace]
+
+[package]
+name = "s0-tauri"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+terastory-core = { path = "../../../crates/terastory-core" }
+# custom-protocol: 画面（ui/）を実行ファイルに埋め込む（開発用のサーバーを使わない）
+tauri = { version = "2.13.0", features = ["custom-protocol"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# 画面ロック中でも WebView の中身を撮る（TERASTORY_SNAPSHOT）。どれも wry が既に使っている版
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.3"
+block2 = "0.6.2"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSData", "NSError", "NSString", "NSGeometry", "objc2-core-foundation"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSImage"] }
+objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "WKWebView", "WKSnapshotConfiguration", "block2", "objc2-app-kit"] }
+
+# 計測用: 最適化は本番と同じ opt-level=3。ビルドの時間を抑えるため LTO は外す（バイナリの大きさは本番より大きめ）
+[profile.release]
+codegen-units = 16

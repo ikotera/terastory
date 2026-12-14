@@ -1,0 +1,51 @@
+# コア・CLI・プラットフォーム層の単体テストを macOS・Linux・Windows で回す（PLAN §4.6・§8.1。docs/portability.md）。
+# GUI（terastory-app。Tauri 2）は default-members に入れていないので、ここではビルドしない（build-macos.yml）。
+# 公開リポジトリの標準ランナーは無料（public-repo-and-ci.md §3.2）。action の版は 2026-12-11 に確認したメジャー版。
+name: core-tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "design/**"
+      - "LICENSE*"
+      - ".gitignore"
+  pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "design/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: テスト（GUI を含まない既定のクレート）
+        run: cargo test --locked
+      - name: clippy
+        run: cargo clippy --locked --all-targets -- -D warnings

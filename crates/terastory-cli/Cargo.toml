@@ -1,0 +1,19 @@
+[package]
+name = "terastory-cli"
+description = "terastory のコアを操作する CLI（S0: 計測用の生成データを作る。check・stats・export は S1 以降）"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "terastory"
+path = "src/main.rs"
+
+[dependencies]
+terastory-core = { path = "../terastory-core" }
+serde_json.workspace = true
+
+[lints]
+workspace = true

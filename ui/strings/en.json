@@ -1,0 +1,18 @@
+{
+  "app.title": "terastory",
+  "status.noStory": "No story open",
+  "status.ready": "Ready",
+  "col.divisions": "Acts / Chapters / Scenes",
+  "col.shots": "Shots",
+  "col.understanding": "Understanding",
+  "col.mapping": "Mapping",
+  "col.world": "World",
+  "action.addRow": "Add Row",
+  "action.deleteRow": "Delete Row",
+  "action.addCharacter": "Add Character",
+  "action.deleteCharacter": "Delete Character",
+  "popup.title": "Title",
+  "popup.details": "Details",
+  "popup.save": "Save",
+  "popup.cancel": "Cancel"
+}

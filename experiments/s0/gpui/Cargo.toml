@@ -1,0 +1,19 @@
+# S0 の候補: GPUI（GPUI Kit 0.13 = gpui-pre 0.3.16。teraclaw と同じ版）。
+# 本体のワークスペースとは別（experiments/s0/README.md）。ビルドの成果物はスクラッチの CARGO_TARGET_DIR に置く。
+[workspace]
+
+[package]
+name = "s0-gpui"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+terastory-core = { path = "../../../crates/terastory-core" }
+gpui-kit = "=0.13.0"
+
+# 計測用: 最適化は本番と同じ opt-level=3。ビルドの時間を抑えるため LTO は外す（バイナリの大きさは本番より大きめ）
+[profile.release]
+codegen-units = 16

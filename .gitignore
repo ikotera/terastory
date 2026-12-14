@@ -22,15 +22,21 @@
 !/docs/
 !/design/
 !/examples/
-# Tauri・Web のフロントエンドを使う場合に足すもの（例。S0 で決める）:
-# !/ui/
-# !/package.json
-# !/package-lock.json
+# S0 で決めたフロントエンド（Tauri 2）の画面（素の JavaScript。npm は使わない）
+!/ui/
+# S0 の候補の試作（別のワークスペース。experiments/s0/README.md）
+!/experiments/
 
 # ---- 許可した中で無視するもの ----
 # 画面キャプチャ・確認用の画面写真・デザイン案など、ビルドや動作に不要で公開しない手元の資料（WISHLIST.md・PLAN・docs から相対パスで参照する）
 /.private/
 /target
+# Tauri がビルドのたびに作るもの（窓のアイコンは build.rs が生成する。画像を commit しない）
+/crates/*/icons/
+/crates/*/gen/
+/experiments/s0/*/icons/
+/experiments/s0/*/gen/
+/experiments/s0/*/target/
 /dist
 .DS_Store
 node_modules/

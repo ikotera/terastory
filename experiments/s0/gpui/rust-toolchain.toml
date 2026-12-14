@@ -1,0 +1,5 @@
+# gpui-pre 0.3.16（gpui-kit 0.13 が使う GPUI）は Rust 1.96 で未安定の API（mem::DropGuard 等）を使うため、
+# この試作だけ新しい安定版に固定する（teraclaw と同じ。既定のツールチェーンは変えない）
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"

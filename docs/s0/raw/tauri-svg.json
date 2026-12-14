@@ -1,0 +1,209 @@
+[
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 458.7,
+   "load": "24.27 25.71 26.53",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 36.4,
+   "GPU": 15.1,
+   "WebContent": 110.0,
+   "Networking": 6.6,
+   "total": 168.1
+  },
+  "cpu_idle_10s": 0.02,
+  "cpu_auto_s": 16.91,
+  "auto_wall_s": 18.83,
+  "mem_after_auto": {
+   "app": 31.2,
+   "GPU": 53.8,
+   "WebContent": 309.7,
+   "Networking": 6.3,
+   "total": 401.0
+  },
+  "mem_settled_10s": {
+   "app": 30.9,
+   "GPU": 20.6,
+   "WebContent": 164.3,
+   "Networking": 6.3,
+   "total": 222.1
+  },
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 509.8,
+   "load": "15.69 23.40 25.65",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT core read_ms=12.6 layout_ms=13.3 serialize_ms=4.3 bytes=1298261",
+   "TS_STAT load mode=svg ipc_ms=366.0 parse_ms=18.0 first_render_ms=166.0 rows=1991 nodes=5676 map_edges=3000 dom_nodes=443",
+   "TS_STAT first_paint mode=svg since_launch_ms=6200.2 since_page_ms=954.0 main_to_config_ms=4371.7 visibility=visible version_shown=v0.3.3 dpr=2",
+   "TS_STAT auto_start mode=svg",
+   "TS_STAT frames mode=svg what=scroll_v frames=465 avg_ms=17.22 p99_ms=37.00 max_ms=111.00 over_16_7_pct=27.7 over_25_pct=3.0 visibility=visible",
+   "TS_STAT work mode=svg what=scroll_v frames=465 avg_ms=4.20 p99_ms=11.00 max_ms=26.00 over_16_7_pct=0.6 over_25_pct=0.2 ops_last=247",
+   "TS_STAT frames mode=svg what=scroll_h frames=179 avg_ms=16.61 p99_ms=19.00 max_ms=19.00 over_16_7_pct=15.1 over_25_pct=0.0 visibility=visible",
+   "TS_STAT work mode=svg what=scroll_h frames=179 avg_ms=1.29 p99_ms=3.00 max_ms=3.00 over_16_7_pct=0.0 over_25_pct=0.0 ops_last=159",
+   "TS_STAT frames mode=svg what=drag_row frames=178 avg_ms=16.79 p99_ms=19.00 max_ms=54.00 over_16_7_pct=14.0 over_25_pct=0.6 visibility=visible",
+   "TS_STAT work mode=svg what=drag_row frames=178 avg_ms=1.29 p99_ms=2.00 max_ms=2.00 over_16_7_pct=0.0 over_25_pct=0.0 ops_last=182",
+   "TS_STAT frames mode=svg what=drag_col frames=178 avg_ms=16.85 p99_ms=29.00 max_ms=64.00 over_16_7_pct=20.2 over_25_pct=2.8 visibility=visible",
+   "TS_STAT work mode=svg what=drag_col frames=178 avg_ms=1.44 p99_ms=3.00 max_ms=3.00 over_16_7_pct=0.0 over_25_pct=0.0 ops_last=182",
+   "TS_STAT drag_result row_moved=true col_moved=true add_row=true delete_row=true add_col=true delete_col=true",
+   "TS_STAT popup mode=svg open_n=20 avg_ms=56.65 p99_ms=516.00 max_ms=516.00 over_16_7_pct=95.0 over_25_pct=95.0",
+   "TS_STAT popup_roundtrip mode=svg n=20 avg_ms=22.20 p99_ms=295.00 max_ms=295.00 over_16_7_pct=5.0 over_25_pct=5.0 ok=20/20",
+   "TS_STAT auto_done mode=svg dom_nodes=444"
+  ],
+  "first_paint_ms": 6200.2,
+  "run": 0,
+  "render": "svg",
+  "name": "TerastoryS0Tauri",
+  "edges": ""
+ },
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 518.9,
+   "load": "13.57 22.70 25.37",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 36.5,
+   "GPU": 13.9,
+   "WebContent": 109.8,
+   "Networking": 6.4,
+   "total": 166.6
+  },
+  "cpu_idle_10s": 0.0,
+  "cpu_auto_s": 11.58,
+  "auto_wall_s": 18.22,
+  "mem_after_auto": {
+   "app": 36.8,
+   "GPU": 48.3,
+   "WebContent": 278.2,
+   "Networking": 6.2,
+   "total": 369.5
+  },
+  "mem_settled_10s": {
+   "app": 36.7,
+   "GPU": 20.2,
+   "WebContent": 164.5,
+   "Networking": 6.2,
+   "total": 227.6
+  },
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 567.3,
+   "load": "12.39 21.48 24.81",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT core read_ms=13.4 layout_ms=11.6 serialize_ms=4.6 bytes=1298261",
+   "TS_STAT load mode=svg ipc_ms=365.0 parse_ms=18.0 first_render_ms=132.0 rows=1991 nodes=5676 map_edges=3000 dom_nodes=443",
+   "TS_STAT first_paint mode=svg since_launch_ms=4526.6 since_page_ms=871.0 main_to_config_ms=3593.6 visibility=visible version_shown=v0.3.3 dpr=2",
+   "TS_STAT auto_start mode=svg",
+   "TS_STAT frames mode=svg what=scroll_v frames=481 avg_ms=16.65 p99_ms=23.00 max_ms=25.00 over_16_7_pct=15.0 over_25_pct=0.0 visibility=visible",
+   "TS_STAT work mode=svg what=scroll_v frames=481 avg_ms=2.66 p99_ms=6.00 max_ms=13.00 over_16_7_pct=0.0 over_25_pct=0.0 ops_last=247",
+   "TS_STAT frames mode=svg what=scroll_h frames=179 avg_ms=16.73 p99_ms=25.00 max_ms=28.00 over_16_7_pct=18.4 over_25_pct=0.6 visibility=visible",
+   "TS_STAT work mode=svg what=scroll_h frames=179 avg_ms=1.44 p99_ms=4.00 max_ms=5.00 over_16_7_pct=0.0 over_25_pct=0.0 ops_last=159",
+   "TS_STAT frames mode=svg what=drag_row frames=179 avg_ms=16.72 p99_ms=19.00 max_ms=42.00 over_16_7_pct=19.6 over_25_pct=0.6 visibility=visible",
+   "TS_STAT work mode=svg what=drag_row frames=179 avg_ms=1.22 p99_ms=2.00 max_ms=2.00 over_16_7_pct=0.0 over_25_pct=0.0 ops_last=182",
+   "TS_STAT frames mode=svg what=drag_col frames=180 avg_ms=16.68 p99_ms=19.00 max_ms=20.00 over_16_7_pct=16.7 over_25_pct=0.0 visibility=visible",
+   "TS_STAT work mode=svg what=drag_col frames=180 avg_ms=1.09 p99_ms=2.00 max_ms=2.00 over_16_7_pct=0.0 over_25_pct=0.0 ops_last=182",
+   "TS_STAT drag_result row_moved=true col_moved=true add_row=true delete_row=true add_col=true delete_col=true",
+   "TS_STAT popup mode=svg open_n=20 avg_ms=43.35 p99_ms=242.00 max_ms=242.00 over_16_7_pct=100.0 over_25_pct=95.0",
+   "TS_STAT popup_roundtrip mode=svg n=20 avg_ms=12.40 p99_ms=168.00 max_ms=168.00 over_16_7_pct=5.0 over_25_pct=5.0 ok=20/20",
+   "TS_STAT auto_done mode=svg dom_nodes=444"
+  ],
+  "first_paint_ms": 4526.6,
+  "run": 1,
+  "render": "svg",
+  "name": "TerastoryS0Tauri",
+  "edges": ""
+ },
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 576.6,
+   "load": "11.10 20.91 24.56",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 36.7,
+   "GPU": 15.9,
+   "WebContent": 110.0,
+   "Networking": 6.4,
+   "total": 169.0
+  },
+  "cpu_idle_10s": 0.01,
+  "cpu_auto_s": 9.71,
+  "auto_wall_s": 18.47,
+  "mem_after_auto": {
+   "app": 37.0,
+   "GPU": 50.4,
+   "WebContent": 315.1,
+   "Networking": 6.3,
+   "total": 408.8
+  },
+  "mem_settled_10s": {
+   "app": 36.8,
+   "GPU": 19.8,
+   "WebContent": 164.3,
+   "Networking": 6.2,
+   "total": 227.1
+  },
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 625.4,
+   "load": "6.40 18.16 23.34",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT core read_ms=15.1 layout_ms=12.2 serialize_ms=4.8 bytes=1298261",
+   "TS_STAT load mode=svg ipc_ms=42.0 parse_ms=23.0 first_render_ms=166.0 rows=1991 nodes=5676 map_edges=3000 dom_nodes=443",
+   "TS_STAT first_paint mode=svg since_launch_ms=4694.4 since_page_ms=767.0 main_to_config_ms=3862.2 visibility=visible version_shown=v0.3.3 dpr=2",
+   "TS_STAT auto_start mode=svg",
+   "TS_STAT frames mode=svg what=scroll_v frames=482 avg_ms=16.62 p99_ms=19.00 max_ms=27.00 over_16_7_pct=14.3 over_25_pct=0.2 visibility=visible",
+   "TS_STAT work mode=svg what=scroll_v frames=482 avg_ms=2.41 p99_ms=6.00 max_ms=9.00 over_16_7_pct=0.0 over_25_pct=0.0 ops_last=247",
+   "TS_STAT frames mode=svg what=scroll_h frames=181 avg_ms=16.55 p99_ms=22.00 max_ms=27.00 over_16_7_pct=16.6 over_25_pct=0.6 visibility=visible",
+   "TS_STAT work mode=svg what=scroll_h frames=181 avg_ms=1.14 p99_ms=3.00 max_ms=3.00 over_16_7_pct=0.0 over_25_pct=0.0 ops_last=159",
+   "TS_STAT frames mode=svg what=drag_row frames=178 avg_ms=16.85 p99_ms=19.00 max_ms=56.00 over_16_7_pct=14.0 over_25_pct=0.6 visibility=visible",
+   "TS_STAT work mode=svg what=drag_row frames=178 avg_ms=1.49 p99_ms=2.00 max_ms=2.00 over_16_7_pct=0.0 over_25_pct=0.0 ops_last=182",
+   "TS_STAT frames mode=svg what=drag_col frames=180 avg_ms=16.67 p99_ms=19.00 max_ms=19.00 over_16_7_pct=14.4 over_25_pct=0.0 visibility=visible",
+   "TS_STAT work mode=svg what=drag_col frames=180 avg_ms=0.95 p99_ms=2.00 max_ms=2.00 over_16_7_pct=0.0 over_25_pct=0.0 ops_last=182",
+   "TS_STAT drag_result row_moved=true col_moved=true add_row=true delete_row=true add_col=true delete_col=true",
+   "TS_STAT popup mode=svg open_n=20 avg_ms=43.95 p99_ms=278.00 max_ms=278.00 over_16_7_pct=95.0 over_25_pct=95.0",
+   "TS_STAT popup_roundtrip mode=svg n=20 avg_ms=12.85 p99_ms=175.00 max_ms=175.00 over_16_7_pct=5.0 over_25_pct=5.0 ok=20/20",
+   "TS_STAT auto_done mode=svg dom_nodes=444"
+  ],
+  "first_paint_ms": 4694.4,
+  "run": 2,
+  "render": "svg",
+  "name": "TerastoryS0Tauri",
+  "edges": ""
+ }
+]

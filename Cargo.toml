@@ -1,0 +1,40 @@
+# terastory の Cargo ワークスペース（dotfiles/shared-references/dev/stack-selection.md の決まりごと。PLAN §8.1）
+[workspace]
+resolver = "2"
+members = [
+    "crates/terastory-core",
+    "crates/terastory-platform",
+    "crates/terastory-cli",
+    "crates/terastory-app",
+]
+# GUI を含まないクレートだけを既定のビルド・テスト対象にする（cargo test を速く保つ）。
+# GUI（terastory-app。Tauri 2）は `cargo build -p terastory-app` で明示してビルドする
+default-members = [
+    "crates/terastory-core",
+    "crates/terastory-platform",
+    "crates/terastory-cli",
+]
+# S0 の候補の試作（Tauri・GPUI）はそれぞれ別のワークスペース（experiments/s0/README.md）
+exclude = ["experiments"]
+
+[workspace.package]
+# 版の唯一の正本（S0 から。それまでは PLAN §10）。scripts/bump_version.sh で上げる（versioning.md）
+version = "0.4.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[workspace.lints.rust]
+# OS の API を呼ぶモジュールだけ #![allow(unsafe_code)] とし、理由を書く
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

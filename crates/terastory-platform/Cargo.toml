@@ -1,0 +1,11 @@
+[package]
+name = "terastory-platform"
+description = "terastory の OS 依存の薄い層（設定の場所・修飾キー。PLAN §4.6）。コアはこの層に依存しない"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true

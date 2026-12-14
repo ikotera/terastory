@@ -1,0 +1,179 @@
+[
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 1236.4,
+   "load": "5.70 9.01 15.73",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 65.5,
+   "total": 65.5
+  },
+  "cpu_idle_10s": 0.0,
+  "cpu_auto_s": 7.07,
+  "auto_wall_s": 18.49,
+  "mem_after_auto": {
+   "app": 117.5,
+   "total": 117.5
+  },
+  "mem_settled_10s": {
+   "app": 110.6,
+   "total": 110.6
+  },
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 1284.1,
+   "load": "5.17 8.40 15.12",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT core read_ms=12.5 layout_ms=12.3 rows=1991 nodes=5676",
+   "TS_STAT first_paint mode=gpui since_launch_ms=3090.9 first_render_since_main_ms=1648.4 since_main_ms=2006.7 version_shown=v0.3.3",
+   "TS_STAT auto_start mode=gpui",
+   "TS_STAT frames mode=gpui what=scroll_v frames=240 avg_ms=33.33 p99_ms=33.44 max_ms=33.68 over_16_7_pct=100.0 over_25_pct=100.0",
+   "TS_STAT work mode=gpui what=scroll_v frames=240 avg_ms=10.36 p99_ms=13.44 max_ms=13.70 over_16_7_pct=0.0 over_25_pct=0.0",
+   "TS_STAT frames mode=gpui what=scroll_h frames=90 avg_ms=33.33 p99_ms=33.76 max_ms=33.76 over_16_7_pct=100.0 over_25_pct=100.0",
+   "TS_STAT work mode=gpui what=scroll_h frames=91 avg_ms=7.56 p99_ms=16.98 max_ms=16.98 over_16_7_pct=0.0 over_25_pct=0.0",
+   "TS_STAT frames mode=gpui what=drag_row frames=90 avg_ms=33.33 p99_ms=34.15 max_ms=34.15 over_16_7_pct=100.0 over_25_pct=100.0",
+   "TS_STAT work mode=gpui what=drag_row frames=91 avg_ms=7.81 p99_ms=13.03 max_ms=13.03 over_16_7_pct=0.0 over_25_pct=0.0",
+   "TS_STAT frames mode=gpui what=drag_col frames=90 avg_ms=33.33 p99_ms=33.44 max_ms=33.44 over_16_7_pct=100.0 over_25_pct=100.0",
+   "TS_STAT work mode=gpui what=drag_col frames=91 avg_ms=8.22 p99_ms=13.47 max_ms=13.47 over_16_7_pct=0.0 over_25_pct=0.0",
+   "TS_STAT drag_result row_moved=true col_moved=true add_row=true delete_row=true add_col=true delete_col=true",
+   "TS_STAT popup mode=gpui open_n=20 avg_ms=10.04 p99_ms=15.52 max_ms=15.52 over_16_7_pct=0.0 over_25_pct=0.0",
+   "TS_STAT popup_roundtrip mode=gpui n=20 ok=20/20",
+   "TS_STAT auto_done mode=gpui"
+  ],
+  "first_paint_ms": 3090.9,
+  "run": 0,
+  "render": "timeline",
+  "name": "TerastoryS0Gpui",
+  "edges": "quads"
+ },
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 1293.7,
+   "load": "5.22 8.30 15.01",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 65.5,
+   "total": 65.5
+  },
+  "cpu_idle_10s": 0.01,
+  "cpu_auto_s": 6.74,
+  "auto_wall_s": 18.56,
+  "mem_after_auto": {
+   "app": 122.5,
+   "total": 122.5
+  },
+  "mem_settled_10s": {
+   "app": 115.2,
+   "total": 115.2
+  },
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 1340.5,
+   "load": "6.51 8.16 14.61",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT core read_ms=10.5 layout_ms=7.5 rows=1991 nodes=5676",
+   "TS_STAT first_paint mode=gpui since_launch_ms=2332.4 first_render_since_main_ms=1710.3 since_main_ms=2071.3 version_shown=v0.3.3",
+   "TS_STAT auto_start mode=gpui",
+   "TS_STAT frames mode=gpui what=scroll_v frames=240 avg_ms=33.33 p99_ms=33.56 max_ms=34.20 over_16_7_pct=100.0 over_25_pct=100.0",
+   "TS_STAT work mode=gpui what=scroll_v frames=240 avg_ms=10.20 p99_ms=13.15 max_ms=14.22 over_16_7_pct=0.0 over_25_pct=0.0",
+   "TS_STAT frames mode=gpui what=scroll_h frames=90 avg_ms=33.33 p99_ms=33.41 max_ms=33.41 over_16_7_pct=100.0 over_25_pct=100.0",
+   "TS_STAT work mode=gpui what=scroll_h frames=91 avg_ms=6.60 p99_ms=15.50 max_ms=15.50 over_16_7_pct=0.0 over_25_pct=0.0",
+   "TS_STAT frames mode=gpui what=drag_row frames=90 avg_ms=33.33 p99_ms=33.42 max_ms=33.42 over_16_7_pct=100.0 over_25_pct=100.0",
+   "TS_STAT work mode=gpui what=drag_row frames=91 avg_ms=7.37 p99_ms=10.71 max_ms=10.71 over_16_7_pct=0.0 over_25_pct=0.0",
+   "TS_STAT frames mode=gpui what=drag_col frames=90 avg_ms=33.33 p99_ms=34.22 max_ms=34.22 over_16_7_pct=100.0 over_25_pct=100.0",
+   "TS_STAT work mode=gpui what=drag_col frames=91 avg_ms=8.04 p99_ms=14.12 max_ms=14.12 over_16_7_pct=0.0 over_25_pct=0.0",
+   "TS_STAT drag_result row_moved=true col_moved=true add_row=true delete_row=true add_col=true delete_col=true",
+   "TS_STAT popup mode=gpui open_n=20 avg_ms=9.53 p99_ms=23.81 max_ms=23.81 over_16_7_pct=5.0 over_25_pct=0.0",
+   "TS_STAT popup_roundtrip mode=gpui n=20 ok=20/20",
+   "TS_STAT auto_done mode=gpui"
+  ],
+  "first_paint_ms": 2332.4,
+  "run": 1,
+  "render": "timeline",
+  "name": "TerastoryS0Gpui",
+  "edges": "quads"
+ },
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 1349.9,
+   "load": "5.90 7.97 14.47",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 66.0,
+   "total": 66.0
+  },
+  "cpu_idle_10s": 0.0,
+  "cpu_auto_s": 8.02,
+  "auto_wall_s": 18.7,
+  "mem_after_auto": {
+   "app": 122.9,
+   "total": 122.9
+  },
+  "mem_settled_10s": {
+   "app": 115.5,
+   "total": 115.5
+  },
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 1396.6,
+   "load": "5.46 7.58 13.99",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT core read_ms=8.4 layout_ms=6.1 rows=1991 nodes=5676",
+   "TS_STAT first_paint mode=gpui since_launch_ms=2108.9 first_render_since_main_ms=1507.1 since_main_ms=1866.4 version_shown=v0.3.3",
+   "TS_STAT auto_start mode=gpui",
+   "TS_STAT frames mode=gpui what=scroll_v frames=239 avg_ms=33.40 p99_ms=33.58 max_ms=42.40 over_16_7_pct=100.0 over_25_pct=100.0",
+   "TS_STAT work mode=gpui what=scroll_v frames=239 avg_ms=13.90 p99_ms=20.95 max_ms=37.42 over_16_7_pct=9.6 over_25_pct=0.4",
+   "TS_STAT frames mode=gpui what=scroll_h frames=90 avg_ms=33.33 p99_ms=33.49 max_ms=33.49 over_16_7_pct=100.0 over_25_pct=100.0",
+   "TS_STAT work mode=gpui what=scroll_h frames=91 avg_ms=8.55 p99_ms=29.38 max_ms=29.38 over_16_7_pct=2.2 over_25_pct=1.1",
+   "TS_STAT frames mode=gpui what=drag_row frames=90 avg_ms=33.33 p99_ms=33.51 max_ms=33.51 over_16_7_pct=100.0 over_25_pct=100.0",
+   "TS_STAT work mode=gpui what=drag_row frames=91 avg_ms=7.56 p99_ms=12.93 max_ms=12.93 over_16_7_pct=0.0 over_25_pct=0.0",
+   "TS_STAT frames mode=gpui what=drag_col frames=90 avg_ms=33.33 p99_ms=33.48 max_ms=33.48 over_16_7_pct=100.0 over_25_pct=100.0",
+   "TS_STAT work mode=gpui what=drag_col frames=91 avg_ms=7.62 p99_ms=9.50 max_ms=9.50 over_16_7_pct=0.0 over_25_pct=0.0",
+   "TS_STAT drag_result row_moved=true col_moved=true add_row=true delete_row=true add_col=true delete_col=true",
+   "TS_STAT popup mode=gpui open_n=20 avg_ms=12.88 p99_ms=28.34 max_ms=28.34 over_16_7_pct=5.0 over_25_pct=5.0",
+   "TS_STAT popup_roundtrip mode=gpui n=20 ok=20/20",
+   "TS_STAT auto_done mode=gpui"
+  ],
+  "first_paint_ms": 2108.9,
+  "run": 2,
+  "render": "timeline",
+  "name": "TerastoryS0Gpui",
+  "edges": "quads"
+ }
+]

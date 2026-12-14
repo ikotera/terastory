@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>terastory S0</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="toolbar">
+  <span id="title"></span>
+  <button id="btn-add-row" type="button"></button>
+  <button id="btn-del-row" type="button"></button>
+  <button id="btn-add-col" type="button"></button>
+  <button id="btn-del-col" type="button"></button>
+  <span id="status"></span>
+  <span id="version"></span>
+</div>
+<div id="vp"><div id="spacer"><div id="layer"></div></div></div>
+<div id="popup" hidden>
+  <label id="lbl-title" for="pt"></label>
+  <input id="pt" type="text" autocomplete="off" spellcheck="false">
+  <label id="lbl-body" for="pb"></label>
+  <textarea id="pb" rows="6"></textarea>
+  <div class="row"><button id="pcancel" type="button"></button><button id="psave" type="button" class="primary"></button></div>
+</div>
+<script src="timeline.js"></script>
+</body>
+</html>

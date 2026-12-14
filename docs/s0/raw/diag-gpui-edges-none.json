@@ -1,0 +1,38 @@
+[
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 173.3,
+   "load": "5.25 19.04 25.49",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 51.8,
+   "total": 51.8
+  },
+  "cpu_idle_10s": 0.0,
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 189.2,
+   "load": "4.45 18.18 25.07",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT core read_ms=11.2 layout_ms=9.6 rows=1991 nodes=5676",
+   "TS_STAT first_paint mode=gpui since_launch_ms=2576.7 first_render_since_main_ms=1393.4 since_main_ms=1636.9 version_shown=v0.3.3"
+  ],
+  "first_paint_ms": 2576.7,
+  "run": 0,
+  "render": "timeline",
+  "name": "TerastoryS0Gpui",
+  "edges": "none"
+ }
+]

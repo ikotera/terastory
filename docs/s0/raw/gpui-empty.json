@@ -1,0 +1,107 @@
+[
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 1006.4,
+   "load": "10.15 12.89 18.86",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 44.7,
+   "total": 44.7
+  },
+  "cpu_idle_10s": 0.0,
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 1024.4,
+   "load": "9.23 12.52 18.59",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT first_paint mode=gpui-empty since_launch_ms=4130.6 first_render_since_main_ms=2189.3 since_main_ms=2408.8 version_shown=v0.3.3"
+  ],
+  "first_paint_ms": 4130.6,
+  "run": 0,
+  "render": "empty",
+  "name": "TerastoryS0Gpui",
+  "edges": ""
+ },
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 1029.5,
+   "load": "9.05 12.43 18.52",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 44.8,
+   "total": 44.8
+  },
+  "cpu_idle_10s": 0.0,
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 1044.3,
+   "load": "8.89 12.24 18.35",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT first_paint mode=gpui-empty since_launch_ms=971.6 first_render_since_main_ms=663.4 since_main_ms=778.0 version_shown=v0.3.3"
+  ],
+  "first_paint_ms": 971.6,
+  "run": 1,
+  "render": "empty",
+  "name": "TerastoryS0Gpui",
+  "edges": ""
+ },
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 1049.8,
+   "load": "8.82 12.17 18.28",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 44.7,
+   "total": 44.7
+  },
+  "cpu_idle_10s": 0.0,
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 1064.2,
+   "load": "7.72 11.76 18.03",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT first_paint mode=gpui-empty since_launch_ms=855.1 first_render_since_main_ms=585.3 since_main_ms=696.3 version_shown=v0.3.3"
+  ],
+  "first_paint_ms": 855.1,
+  "run": 2,
+  "render": "empty",
+  "name": "TerastoryS0Gpui",
+  "edges": ""
+ }
+]

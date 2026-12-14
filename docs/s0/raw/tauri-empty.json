@@ -1,0 +1,116 @@
+[
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 379.7,
+   "load": "48.57 28.10 27.34",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 32.5,
+   "GPU": 13.4,
+   "WebContent": 33.8,
+   "Networking": 6.9,
+   "total": 86.6
+  },
+  "cpu_idle_10s": 0.05,
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 401.2,
+   "load": "45.11 28.67 27.56",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT first_paint mode=empty since_launch_ms=6524.3 since_page_ms=304.0 main_to_config_ms=5157.2 visibility=visible version_shown=v0.3.3 dpr=2"
+  ],
+  "first_paint_ms": 6524.3,
+  "run": 0,
+  "render": "empty",
+  "name": "TerastoryS0Tauri",
+  "edges": ""
+ },
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 407.2,
+   "load": "42.22 28.34 27.45",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 29.8,
+   "GPU": 12.3,
+   "WebContent": 33.2,
+   "Networking": 6.5,
+   "total": 81.8
+  },
+  "cpu_idle_10s": 0.03,
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 427.0,
+   "load": "32.90 27.13 27.04",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT first_paint mode=empty since_launch_ms=5157.8 since_page_ms=747.0 main_to_config_ms=4070.5 visibility=visible version_shown=v0.3.3 dpr=2"
+  ],
+  "first_paint_ms": 5157.8,
+  "run": 1,
+  "render": "empty",
+  "name": "TerastoryS0Tauri",
+  "edges": ""
+ },
+ {
+  "state_before": {
+   "screen_locked": false,
+   "hid_idle_s": 433.0,
+   "load": "31.78 27.10 27.03",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "mem_idle": {
+   "app": 30.5,
+   "GPU": 13.2,
+   "WebContent": 33.2,
+   "Networking": 6.5,
+   "total": 83.4
+  },
+  "cpu_idle_10s": 0.03,
+  "state_after": {
+   "screen_locked": false,
+   "hid_idle_s": 452.0,
+   "load": "26.53 26.18 26.71",
+   "build_queue": [
+    "実行中: なし",
+    "待ち: 0 本"
+   ]
+  },
+  "webkit_left_after_exit": [],
+  "app_alive_after_exit": false,
+  "log": [
+   "TS_STAT first_paint mode=empty since_launch_ms=4918.8 since_page_ms=272.0 main_to_config_ms=4392.1 visibility=visible version_shown=v0.3.3 dpr=2"
+  ],
+  "first_paint_ms": 4918.8,
+  "run": 2,
+  "render": "empty",
+  "name": "TerastoryS0Tauri",
+  "edges": ""
+ }
+]

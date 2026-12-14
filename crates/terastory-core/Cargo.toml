@@ -1,0 +1,15 @@
+[package]
+name = "terastory-core"
+description = "terastory のコア（GUI・OS 非依存）。S0 では計測用の生成データと配置の簡易版だけを持つ（S1 で正式な型に置き換える）"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
