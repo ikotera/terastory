@@ -46,8 +46,10 @@ fn config_dir_for(os: Os, env: &dyn Fn(&str) -> Option<PathBuf>) -> Option<PathB
     let base = match os {
         Os::MacOs => env("HOME").map(|h| h.join("Library").join("Application Support")),
         Os::Windows => env("APPDATA"),
+        // XDG の「絶対パス」は `/` で始まること。`is_absolute` は実行中の OS の規則（Windows ではドライブ名が要る）で
+        // 判定するので使わない（Windows の CI で落ちた。PLAN §12）
         Os::Linux | Os::Other => env("XDG_CONFIG_HOME")
-            .filter(|p| p.is_absolute())
+            .filter(|p| p.to_string_lossy().starts_with('/'))
             .or_else(|| env("HOME").map(|h| h.join(".config"))),
     }?;
     Some(base.join("terastory"))

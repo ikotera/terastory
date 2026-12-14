@@ -19,7 +19,7 @@ exclude = ["experiments"]
 
 [workspace.package]
 # 版の唯一の正本（S0 から。それまでは PLAN §10）。scripts/bump_version.sh で上げる（versioning.md）
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
