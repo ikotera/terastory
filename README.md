@@ -1,0 +1,18 @@
+# terastory
+
+小説・グラフィックノベルの物語を、視覚的に整理しながら作るためのストーリーエディタです。人物の関係とその変化、線形でない時間軸に沿ったプロット、伏線の張りと回収、テーマ・シンボル・世界の法則、読者と人物の情報の非対称（サプライズ）、起承転結、語りの視点を、タイムラインを中心にした1つの画面で組み立てることを目指しています。
+
+## 状態
+
+計画段階です（v0.3.0）。実装はまだありません。計画は [PLAN.md](PLAN.md)、要望は [WISHLIST.md](WISHLIST.md) にあります。
+
+## 試作
+
+ブラウザで開ける単一の HTML の試作があります（例題: デスノート第一部のあらすじの要約）。
+
+- v0.2 の統合試作（タイムライン・関係図・テーマと法則のマップの連動）: [design/ui-candidates/deathnote-part1/10-integrated-editor.html](design/ui-candidates/deathnote-part1/10-integrated-editor.html)
+- v0.1 の5つの UI 案: [design/ui-candidates/deathnote-part1/](design/ui-candidates/deathnote-part1/)（生成スクリプトは [design/ui-candidates/gen_deathnote.py](design/ui-candidates/gen_deathnote.py)）
+
+## ライセンス
+
+MIT License と Apache License 2.0 の二重ライセンスです（[LICENSE-MIT](LICENSE-MIT)・[LICENSE-APACHE](LICENSE-APACHE)）。例題に使っている作品名・人物名は、それぞれの権利者に帰属します。
