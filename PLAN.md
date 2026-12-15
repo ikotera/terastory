@@ -209,7 +209,7 @@ terastory/
 ├── ui/                      画面（素の JavaScript。npm は使わない）。ui/strings/en.json が文言の辞書の正本（Rust と JS が読む）
 ├── experiments/s0/          S0 の候補の試作（tauri/・gpui/。別のワークスペース。README に残す理由）
 ├── scripts/                 bump_version.sh、s0/（計測の台本）
-├── .github/workflows/       core-tests.yml（コア・CLI・層の試験と clippy を macOS・Linux・Windows で）、build-macos.yml（GUI のリリースビルド。手動とタグ）
+├── .github/workflows/       core-tests.yml（コア・CLI・層の試験と clippy を macOS・Linux・Windows で）、build-macos.yml（GUI のリリースビルド。手動とタグ）、test-build.yml（利用者テスト用の .app を組み立て、プレリリース s0-test に添付。手動）
 ├── examples/                例題の作品フォルダ（短い要約のみ。S10）
 ├── design/ui-candidates/    試作（v0.1〜v0.4）
 └── docs/                    計測・ステップの詳細
@@ -218,7 +218,7 @@ terastory/
 - 依存の向き: terastory-app → terastory-platform・terastory-core、terastory-cli → terastory-core。core と platform は互いに依存しない。
 - 既定のビルド対象（`default-members`）は core・platform・cli（GUI を含まない）。GUI は `cargo build -p terastory-app`。
 - 試作（experiments/s0）は本体の `exclude` に入れ、それぞれの `[workspace]` でビルドする（成果物はスクラッチ）。GPUI の試作だけ Rust 1.100.1 に固定。
-- 重いビルド（リリースビルド・`.app`・全体テスト）は公開リポジトリの GitHub Actions で行い、手元は小さな確認に留める（public-repo-and-ci.md）。`.app` の組み立て（bundle.sh）と入れ替えは S13。
+- ビルド・全体試験・テスト用 .app は Actions。手元は対象を絞った軽い確認だけ（public-repo-and-ci.md）。利用者のテスト用 .app は `test-build.yml` が組み立て、プレリリース `s0-test` の直接 URL で配る。`.app` の組み立て（bundle.sh）と入れ替えは S13。
 - 版を上げる: `scripts/bump_version.sh minor "S<n>: <要約>"`（`Cargo.toml`・`Cargo.lock`・PLAN.md を commit してタグを付ける）。
 
 ### 8.2 ステップ一覧
@@ -301,6 +301,7 @@ Q1〜Q9 に、v0.3.3 で **Q11（AI 支援を入れる）・Q22（A／S 番号�
 | 0.3.3 以前 | 2026-12-14〜15 | [docs/version-history.md](docs/version-history.md) に移した（0.1・0.2 は試作、0.3.0 立ち上げ、0.3.1 GUI 英語・移植性、0.3.2 audience/stage の二層と写像、0.3.3 縦の時間軸・列構成・編集・AI 連携。タグ v0.3.0〜v0.3.3） |
 | 0.4.0 | 2026-12-15 | S0: 技術の比較と土台の計測。Tauri 2（SVG 仮想化・SVG 全描画・Canvas）と GPUI で最小のタイムラインを試作・計測し、Tauri 2＋仮想化した SVG に確定（§1.3）。Cargo ワークスペース（core・platform・cli・app）、空の窓に版を常時表示、文言の辞書の入口、版の更新のスクリプト（版の正本を Cargo.toml へ）、Actions（コアの試験を macOS・Linux・Windows で）を置いた（タグ `v0.4.0`） |
 | 0.4.1 | 2026-12-15 | 修正: プラットフォーム層の設定の場所の試験が Windows の CI で落ちた（XDG_CONFIG_HOME の絶対パスの判定を実行中の OS の規則で行っていた）。`/` で始まるかで判定するように直した（タグ `v0.4.1`） |
+| 0.4.2 | 2026-12-15 | テスト用ビルドを Actions に移す。`test-build.yml`（手動）で Tauri 試作の .app（例題データ同梱・アドホック署名）を組み立て、プレリリース `s0-test` に添付して直接 URL で配る。.app は環境変数なしで同梱データを開き、窓が前面に出て、窓の中で描き方（SVG・Canvas・SVG 全描画）を切り替えられる。docs/s0/user-check.md を手元でビルドしない手順に書き直した（タグ `v0.4.2`） |
 
 ---
 
@@ -346,6 +347,7 @@ Q1〜Q9 に、v0.3.3 で **Q11（AI 支援を入れる）・Q22（A／S 番号�
 | 2026-12-15 | 自動の操作の開始を待つ間に request_animation_frame を出し続けると、無操作の CPU・メモリの計測が描き直しの値になる（GPUI で 6 s/10 s・400 MB）。待つ間は描かずタイマーで起こす | S0 | 候補 |
 | 2026-12-15 | コアの試験を Windows の CI でも回したら、`Path::is_absolute` が実行中の OS の規則で判定するため、Linux の規則（XDG は `/` で始まる絶対パス）を模した試験が落ちた。他 OS の規則を書くコードでは host 依存の判定を使わない | S0（v0.4.1） | 候補 |
 | 2026-12-15 | Tauri の窓は `open`（LaunchServices）経由だと直接起動より初回描画が 2〜3 秒遅い（同じ .app、負荷が低くても）。GPUI では差が小さい。初回描画は起動の仕方を揃えて記録する | S0（原因は未確認） | 候補 |
+| 2026-12-15 | 利用者の Mac に重いリリースビルド（Tauri・GPUI）を手順で頼むと負荷が大きく止められた。テスト用の .app は Actions で組み立て、公開 Release の直接 URL で配り、利用者の手元ではビルドさせない（手元は軽い確認だけ） | S0（v0.4.2） | 候補 |
 
 ---
 

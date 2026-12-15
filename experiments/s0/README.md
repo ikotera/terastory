@@ -14,7 +14,9 @@ S0 で比べた2つの候補の「最小のタイムライン」。どちらも�
 - `gpui/` は Rust 1.100.1 に固定（`rust-toolchain.toml`。gpui-pre が 1.96 では未安定の API を使うため）。
 - 計測用の `[profile.release]` は LTO なし・`codegen-units = 16`（最適化は opt-level 3 で本番と同じ。バイナリは本番より大きめ）。
 
-## ビルドと起動（手元。重いビルドは build-queue の順番待ちに従う）
+## ビルドと起動（ビルド・テスト用 .app は Actions。手元は対象を絞った軽い確認だけ）
+
+利用者のテスト用の .app（Tauri。例題データ同梱）は Actions の `test-build.yml`（手動）が組み立て、プレリリース `s0-test` に添付する（手順は [docs/s0/user-check.md](../../docs/s0/user-check.md)）。以下は計測を取り直すときだけ手元で行う（重いビルドは build-queue の順番待ちに従う）。
 
 ```bash
 # 生成データ（スクラッチへ）

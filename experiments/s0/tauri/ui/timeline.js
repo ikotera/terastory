@@ -669,6 +669,13 @@ async function autoPopup() {
 
 async function main() {
   cfg = await invoke('config');
+  // 窓の中の切り替え（?render=svg|canvas|svgfull）。環境変数の指定より優先する
+  const qr = new URLSearchParams(location.search).get('render');
+  if (qr) cfg.render = qr;
+  const sel = document.getElementById('render-mode');
+  if (['svg', 'canvas', 'svgfull'].includes(cfg.render)) sel.value = cfg.render;
+  else sel.hidden = true;
+  sel.addEventListener('change', () => { location.search = '?render=' + sel.value; });
   document.getElementById('title').textContent = 'terastory S0';
   document.getElementById('version').textContent = 'v' + cfg.version;
   for (const [id, k] of [['btn-add-row', 'addRow'], ['btn-del-row', 'delRow'], ['btn-add-col', 'addCol'], ['btn-del-col', 'delCol'],

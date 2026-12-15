@@ -1,0 +1,110 @@
+# 利用者の S0 テスト用に、Tauri 試作（experiments/s0/tauri）の .app を組み立てて公開のリンクで配る（手元ではビルドしない）。
+# 成果物: Actions の artifact と、GitHub Release のプレリリース `s0-test`（実行のたびに作り直す）。
+# 未署名（アドホック署名のみ）のテスト用。action の版は build-macos.yml と同じメジャー版。
+name: test-build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  APP_NAME: "terastory-s0-tauri"
+  BIN_NAME: "s0-tauri"
+  BUNDLE_ID: "com.ikotera.terastory.s0tauri"
+
+jobs:
+  build:
+    runs-on: macos-latest # Apple Silicon（arm64）
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            experiments/s0/tauri
+
+      - name: 例題データを生成
+        run: |
+          cargo build --release --locked -p terastory-cli
+          target/release/terastory gen-sample "$RUNNER_TEMP/sample.terastory"
+          ls "$RUNNER_TEMP/sample.terastory" | head
+
+      - name: Tauri 試作をリリースビルド
+        working-directory: experiments/s0/tauri
+        run: cargo build --release --locked
+
+      - name: .app を組み立てて署名・zip
+        run: |
+          VERSION=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          APP="dist/${APP_NAME}.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" out
+          cp "experiments/s0/tauri/target/release/${BIN_NAME}" "$APP/Contents/MacOS/${BIN_NAME}"
+          cp -R "$RUNNER_TEMP/sample.terastory" "$APP/Contents/Resources/sample.terastory"
+          cat > "$APP/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>${APP_NAME}</string>
+            <key>CFBundleDisplayName</key><string>${APP_NAME}</string>
+            <key>CFBundleIdentifier</key><string>${BUNDLE_ID}</string>
+            <key>CFBundleExecutable</key><string>${BIN_NAME}</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+            <key>CFBundleVersion</key><string>${VERSION}</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          EOF
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "out/${APP_NAME}-macos-arm64.zip"
+          ls -l out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.APP_NAME }}-macos-arm64
+          path: out/*.zip
+          retention-days: 14
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # プレリリースの作成だけに使う
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: terastory-s0-tauri-macos-arm64
+          path: out
+      - name: プレリリース s0-test を作り直して zip を添付
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          SHORT=$(echo "$GITHUB_SHA" | cut -c1-7)
+          cat > notes.md <<EOF
+          **テスト用・未署名**（アドホック署名のみ。Apple の公証なし）の S0 の利用者テスト用ビルド（Tauri 2、macOS arm64）。コミット ${SHORT}。
+          開き方と見る点: docs/s0/user-check.md。macOS が開くのを止めたときは、展開した .app に \`xattr -dr com.apple.quarantine <.app>\` を実行するか、右クリック→開く。
+          EOF
+          gh release delete s0-test --cleanup-tag --yes || true
+          gh release create s0-test out/*.zip --prerelease --target "$GITHUB_SHA" \
+            --title "S0 test build (${SHORT})" --notes-file notes.md
+          echo "https://github.com/${GH_REPO}/releases/download/s0-test/terastory-s0-tauri-macos-arm64.zip"

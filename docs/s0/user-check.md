@@ -1,46 +1,31 @@
 # S0: 利用者に試してもらう項目（自動では確かめられないもの）
 
 日本語入力（IME）の実際の変換、手でのドラッグ・トラックパッドのスクロールの感触は、合成の操作を送らない方針（利用者が Mac を使っている前提）のため自動では確かめていない。
-両方の候補を試して、結果（OK／気になる点）をチャットか WISHLIST.md に書いてほしい。採用は Tauri 2（[../measurements.md](../measurements.md)）だが、ここで問題が出れば見直す。
+Tauri 2 の試作を試して、結果（OK／気になる点）をチャットか WISHLIST.md に書いてほしい。採用は Tauri 2（[../measurements.md](../measurements.md)）だが、ここで問題が出れば見直す。
 
-## 準備（1回だけ。ビルドは 10〜40 分。build-queue の順番待ちに従う）
+## 準備（1回だけ。手元でのビルドは不要。GitHub Actions で組み立てた .app を落とす）
 
-```bash
-cd ~/Github/terastory
-S0="$TMPDIR/terastory-s0"
-cargo run -q -p terastory-cli -- gen-sample "$S0/sample.terastory"
-(cd experiments/s0/tauri && CARGO_TARGET_DIR="$S0/target-tauri" cargo build --release)
-(cd experiments/s0/gpui && CARGO_TARGET_DIR="$S0/target-gpui" cargo build --release)
-```
+1. 次の URL から zip を落とす（ログイン不要）。
+   - ダウンロード: https://github.com/ikotera/terastory/releases/download/s0-test/terastory-s0-tauri-macos-arm64.zip
+   - ページ: https://github.com/ikotera/terastory/releases/tag/s0-test （プレリリース「テスト用・未署名」）
+2. ダウンロードした zip をダブルクリックして展開する（`terastory-s0-tauri.app` ができる）。例題データ（人物 50・約 2,000 行）は .app に同梱してあり、環境変数やコマンドは要らない。
+3. 未署名（アドホック署名のみ）なので、そのままでは macOS が開くのを止める。次のどちらかで開く。
+   - Terminal で、展開した .app に隔離の属性を外す: `xattr -dr com.apple.quarantine ~/Downloads/terastory-s0-tauri.app` を実行してから、ダブルクリックで開く（置き場所が違うときはパスを合わせる）。
+   - または Finder で .app を右クリック →「開く」。止められたら「システム設定 → プライバシーとセキュリティ」を開き、下の方の「このまま開く」を押す。
+4. 窓が前面に出る。自動では閉じない（⌘Q で終了）。
 
-`$TMPDIR` のスクラッチは使わない日が続くと消えることがある。消えていたら準備をやり直す。
+## 試す（描き方は仮想化した SVG。採用した方式）
 
-## A. Tauri 2（採用。描き方は仮想化した SVG）
+- 窓の上の選択欄で `SVG (virtualized)`（既定）・`Canvas`・`SVG (full)` を切り替えられる（見た目は同じ。切り替えると読み込み直す）。
+- GPUI の試作は不採用のため、利用者テストの対象外。
 
-```bash
-S0="$TMPDIR/terastory-s0"
-TERASTORY_S0_DATA="$S0/sample.terastory" TERASTORY_RENDER=svg TERASTORY_QUIT_SECS=900 "$S0/target-tauri/release/s0-tauri"
-```
-
-- 窓は前面に出ずに開く（キーの入力を奪わない作り）。窓をクリックしてから試す。15 分で自動で閉じる。
-- `TERASTORY_RENDER=canvas`（Canvas 版）・`svgfull`（全部を描く SVG 版）でも同じことを試せる（見た目は同じ）。
-
-## B. GPUI（不採用。比較用）
-
-```bash
-S0="$TMPDIR/terastory-s0"
-TERASTORY_S0_DATA="$S0/sample.terastory" TERASTORY_QUIT_SECS=900 "$S0/target-gpui/release/s0-gpui"
-```
-
-- スクロールバーは無い（S0 では作っていない）。トラックパッド・ホイールでスクロールする。
-
-## 見る点（A・B 共通）
+## 見る点
 
 | # | 操作 | 見る点 |
 |---|---|---|
 | 1 | Shots の項目をクリック → ポップアップの Title で日本語を入力（例: 「こうしゃおくじょう」→ 変換） | 変換中の下線が出るか。候補の窓が入力位置の近くに出るか。変換の確定の Enter でポップアップが**閉じない**か（確定だけ）。確定後の Enter で保存されて閉じ、表のタイトルが変わるか |
-| 2 | Details に複数行の日本語を入力（Enter で改行、変換中の Enter は確定） | 改行と変換の確定が混ざらないか。⌘Enter（A のみ）で保存できるか |
-| 3 | 変換中に Esc | 変換だけが取り消され、ポップアップは閉じないか（A は Esc をもう一度押すと閉じる） |
+| 2 | Details に複数行の日本語を入力（Enter で改行、変換中の Enter は確定） | 改行と変換の確定が混ざらないか。⌘Enter で保存できるか |
+| 3 | 変換中に Esc | 変換だけが取り消され、ポップアップは閉じないか（Esc をもう一度押すと閉じる） |
 | 4 | トラックパッドで上下・左右にスクロール | 引っかかり・遅れ。上の見出しの行と左の3列（Acts/Chapters/Scenes・Shots・Understanding）が固定されたままか。慣性スクロールの自然さ |
 | 5 | Shots の項目をつかんで上下にドラッグ → 離す | 青い仮の行と挿入位置の線が指に付いてくるか。離すと行が移るか |
 | 6 | 人物の列の見出し（色の点と名前）を左右にドラッグ → 離す | 同上（列） |
@@ -50,5 +35,9 @@ TERASTORY_S0_DATA="$S0/sample.terastory" TERASTORY_QUIT_SECS=900 "$S0/target-gpu
 ## 結果の書き方（例）
 
 ```text
-S0 確認: A は 1〜8 OK。B は 1 で候補の窓が左上に出る、4 は少し重い。
+S0 確認: 1〜8 OK。ただし 4 は SVG (full) で少し重い。
 ```
+
+## 後片付け
+
+確認が済んだら、ダウンロードした zip と展開した `terastory-s0-tauri.app` をゴミ箱へ入れる（例題データは .app の中なので、ほかに残るものは無い）。

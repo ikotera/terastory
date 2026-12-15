@@ -37,6 +37,25 @@ fn env(k: &str) -> Option<String> {
     std::env::var(k).ok().filter(|v| !v.is_empty())
 }
 
+/// `.app`（Contents/MacOS/ の中の実行ファイル）として起動されたときの Contents/Resources。
+fn bundle_resources() -> Option<std::path::PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let macos = exe.parent()?;
+    if macos.file_name()? != "MacOS" {
+        return None;
+    }
+    let contents = macos.parent()?;
+    (contents.file_name()? == "Contents").then(|| contents.join("Resources"))
+}
+
+/// 例題データの場所。環境変数 TERASTORY_S0_DATA を優先し、無ければ .app に同梱した sample.terastory。
+fn data_dir() -> Option<String> {
+    env("TERASTORY_S0_DATA").or_else(|| {
+        let p = bundle_resources()?.join("sample.terastory");
+        p.is_dir().then(|| p.to_string_lossy().into_owned())
+    })
+}
+
 #[tauri::command]
 fn config(state: tauri::State<'_, State>) -> Config {
     Config {
@@ -55,7 +74,7 @@ fn config(state: tauri::State<'_, State>) -> Config {
 #[tauri::command]
 fn load_view(state: tauri::State<'_, State>) -> Result<tauri::ipc::Response, String> {
     let t = Instant::now();
-    let dir = env("TERASTORY_S0_DATA").ok_or("TERASTORY_S0_DATA is not set")?;
+    let dir = data_dir().ok_or("no data: set TERASTORY_S0_DATA (or use the bundled .app)")?;
     let work = terastory_core::sample::read_folder(std::path::Path::new(&dir))?;
     let read_ms = t.elapsed().as_secs_f64() * 1000.0;
     let t = Instant::now();
@@ -133,8 +152,8 @@ fn main() {
                 .inner_size(w, h)
                 .position(40.0, 60.0)
                 // 利用者の入力を奪わない（キーの入力先にしない）。計測中に他の窓で隠れて描画が止まらないよう、
-                // 計測では手前に浮かせる（TERASTORY_ON_TOP=1）
-                .focused(false);
+                // 計測では手前に浮かせる（TERASTORY_ON_TOP=1）。利用者が自分で開く .app では普通に前面に出す
+                .focused(bundle_resources().is_some());
             if env("TERASTORY_ON_TOP").is_some() {
                 b = b.always_on_top(true);
             }
