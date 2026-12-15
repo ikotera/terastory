@@ -572,14 +572,18 @@ fn realistic_mappings(
         let (si, both_ways) = match orphans.get(j) {
             Some(&si) => (si, true),
             None if n_same > 0 => {
-                // same があり、後ろに遠い写像の入る余地がある項目（無ければ same のある項目）
-                let start = rng.below(n_items);
+                // same があり、後ろに遠い写像の入る余地がある項目を一様に選ぶ（引き直し。
+                // 先頭から順に探すと、末尾の項目を引いたときに同じ項目へ偏る）
                 let roomy = |si: usize| has_same(si) && anchor_index(si, n_items, total_a) + FAR_MIN < total_a;
-                let si = (0..n_items)
-                    .map(|k| (start + k) % n_items)
-                    .find(|&si| roomy(si))
-                    .or_else(|| (0..n_items).map(|k| (start + k) % n_items).find(|&si| has_same(si)))
-                    .unwrap_or(start);
+                let mut si = rng.below(n_items);
+                let mut tries = 0;
+                while !roomy(si) && tries < 64 {
+                    si = rng.below(n_items);
+                    tries += 1;
+                }
+                if !has_same(si) {
+                    si = (0..n_items).find(|&k| has_same(k)).unwrap_or(si);
+                }
                 (si, false)
             }
             None => (rng.below(n_items), true),

@@ -12,14 +12,24 @@
   <button id="btn-del-row" type="button"></button>
   <button id="btn-add-col" type="button"></button>
   <button id="btn-del-col" type="button"></button>
+  <span class="gap"></span>
+  <span id="lbl-layout" class="lbl"></span>
+  <span id="seg-layout" class="seg"><button type="button" data-v="vertical"></button><button type="button" data-v="horizontal"></button></span>
+  <span id="lbl-maps" class="lbl"></span>
+  <span id="seg-maps" class="seg"><button type="button" data-v="differences"></button><button type="button" data-v="selection"></button><button type="button" data-v="all"></button></span>
+  <span id="lbl-sample" class="lbl"></span>
+  <select id="sample"><option value="realistic"></option><option value="stress"></option></select>
   <select id="render-mode" title="Rendering"><option value="svg">SVG (virtualized)</option><option value="canvas">Canvas</option><option value="svgfull">SVG (full)</option></select>
   <span id="status"></span>
   <span id="version"></span>
 </div>
 <div id="vp"><div id="spacer"><div id="layer"></div></div></div>
 <div id="popup" hidden>
-  <label id="lbl-title" for="pt"></label>
-  <input id="pt" type="text" autocomplete="off" spellcheck="false">
+  <div id="pinfo" class="edge-only"></div>
+  <label id="lbl-kind" for="pk" class="edge-only"></label>
+  <select id="pk" class="edge-only"></select>
+  <label id="lbl-title" for="pt" class="item-only"></label>
+  <input id="pt" class="item-only" type="text" autocomplete="off" spellcheck="false">
   <label id="lbl-body" for="pb"></label>
   <textarea id="pb" rows="6"></textarea>
   <div class="row"><button id="pcancel" type="button"></button><button id="psave" type="button" class="primary"></button></div>
