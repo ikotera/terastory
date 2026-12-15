@@ -48,10 +48,16 @@ fn bundle_resources() -> Option<std::path::PathBuf> {
     (contents.file_name()? == "Contents").then(|| contents.join("Resources"))
 }
 
-/// 例題データの場所。環境変数 TERASTORY_S0_DATA を優先し、無ければ .app に同梱した sample.terastory。
-fn data_dir() -> Option<String> {
-    env("TERASTORY_S0_DATA").or_else(|| {
-        let p = bundle_resources()?.join("sample.terastory");
+/// 例題データの場所。`stress` なら Stress の分布（`TERASTORY_S0_DATA_STRESS`、無ければ同梱の
+/// sample-stress.terastory）、それ以外は Realistic（`TERASTORY_S0_DATA`、無ければ同梱の sample.terastory）。
+fn data_dir(stress: bool) -> Option<String> {
+    let (var, name) = if stress {
+        ("TERASTORY_S0_DATA_STRESS", "sample-stress.terastory")
+    } else {
+        ("TERASTORY_S0_DATA", "sample.terastory")
+    };
+    env(var).or_else(|| {
+        let p = bundle_resources()?.join(name);
         p.is_dir().then(|| p.to_string_lossy().into_owned())
     })
 }
@@ -71,10 +77,16 @@ fn config(state: tauri::State<'_, State>) -> Config {
 }
 
 /// 作品フォルダを読み、配置した結果を JSON のバイト列で返す（JS 側で JSON.parse）。
+/// `sample` は `realistic`（既定）か `stress`（窓の Sample の選択欄）。
 #[tauri::command]
-fn load_view(state: tauri::State<'_, State>) -> Result<tauri::ipc::Response, String> {
+fn load_view(sample: Option<String>, state: tauri::State<'_, State>) -> Result<tauri::ipc::Response, String> {
     let t = Instant::now();
-    let dir = data_dir().ok_or("no data: set TERASTORY_S0_DATA (or use the bundled .app)")?;
+    let stress = sample.as_deref() == Some("stress");
+    let dir = data_dir(stress).ok_or(if stress {
+        "no data: set TERASTORY_S0_DATA_STRESS (or use the bundled .app)"
+    } else {
+        "no data: set TERASTORY_S0_DATA (or use the bundled .app)"
+    })?;
     let work = terastory_core::sample::read_folder(std::path::Path::new(&dir))?;
     let read_ms = t.elapsed().as_secs_f64() * 1000.0;
     let t = Instant::now();

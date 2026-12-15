@@ -2945,7 +2945,7 @@ dependencies = [
 
 [[package]]
 name = "terastory-app"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -2957,7 +2957,7 @@ dependencies = [
 
 [[package]]
 name = "terastory-cli"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "serde_json",
  "terastory-core",
@@ -2965,7 +2965,7 @@ dependencies = [
 
 [[package]]
 name = "terastory-core"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -2973,7 +2973,7 @@ dependencies = [
 
 [[package]]
 name = "terastory-platform"
-version = "0.4.2"
+version = "0.4.3"
 
 [[package]]
 name = "thiserror"

@@ -4,11 +4,41 @@
 //! 正式な型ではない（S1 で作り直す）。乱数は自前の xorshift で、同じ種から同じデータを作る
 //! （計測を再現できるようにするため。外部の乱数クレートに依存しない）。
 //!
+//! 写像の分布は2通り（`Mix`）。既定の `Realistic` は実際の物語に近い分布（写像の 75% が同じ時間位置の same、
+//! 15% が近傍の見かけ・隠し、10% が遠い回想・開示）。`Stress` は従来の一様に近いランダム（負荷の確認用）。
+//!
 //! 文字列は日本語を中心に、ASCII・記号・サロゲートペア（𠮷）・絵文字を少し混ぜる
 //! （フォントのフォールバックと文字幅の確認のため）。原作の文章は使わない（PLAN §9.1）。
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+
+/// 写像の分布。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Mix {
+    /// 実際の物語に近い分布（既定）。写像の 75% は同じ時間位置の same、15% は近傍（±1〜3 スロット）の
+    /// 見かけ・誤読・隠し、10% は遠い（`FAR_MIN` スロット以上離れた）回想・開示・皮肉
+    #[default]
+    Realistic,
+    /// 従来の一様に近いランダム（種類は6種から一様、写像先は ±3% の範囲と 4% の全体からの飛び）。`--stress`
+    Stress,
+}
+
+/// Realistic の「遠い」写像の最小の距離（audience の項目の数で数えたスロット）。
+pub const FAR_MIN: usize = 20;
+/// Realistic の近傍の写像の種類。
+pub const NEAR_KINDS: &[&str] = &["appearance", "misread", "hidden"];
+/// Realistic の遠い写像の種類。
+pub const FAR_KINDS: &[&str] = &["reveal", "irony"];
+
+/// stage の項目（S 順の添字 `si`）が「同じ時間位置」とみなす audience の項目の添字（A 順）。
+/// S 順を A 順へ等間隔に写す（単調）。
+pub fn anchor_index(si: usize, n_stage: usize, n_audience: usize) -> usize {
+    if n_stage == 0 || n_audience == 0 {
+        return 0;
+    }
+    (si * n_audience / n_stage).min(n_audience - 1)
+}
 
 /// 生成の条件。
 #[derive(Clone, Debug)]
@@ -22,10 +52,12 @@ pub struct Params {
     pub interactions: usize,
     pub mappings: usize,
     pub foreshadow_pairs: usize,
+    pub mix: Mix,
 }
 
 impl Default for Params {
-    /// S0 の規模（docs/steps/S0.md）。配置すると約 2,000 行になる。
+    /// S0 の規模（docs/steps/S0.md）。Stress で配置すると約 2,000 行になる。
+    /// 人物の出来事は v0.4.3 で 1,500 → 1,600（Realistic の same（75%＝2,250 本）を別々の stage の項目に置くため）。
     fn default() -> Self {
         Self {
             seed: 20_261_215,
@@ -33,10 +65,11 @@ impl Default for Params {
             shots: 1_340,
             understandings: 500,
             world_items: 250,
-            character_events: 1_500,
+            character_events: 1_600,
             interactions: 450,
             mappings: 3_000,
             foreshadow_pairs: 100,
+            mix: Mix::Realistic,
         }
     }
 }
@@ -434,12 +467,40 @@ pub fn generate(p: &Params) -> Work {
         }
     }
 
-    // 写像: stage の項目の約 92% に 1 本、残りを 2 本目に回して合計 p.mappings 本。
-    // audience 側は stage の順に近い位置（±3%）を選び、ときどき大きく飛ばして反転を作る。
-    let mut mappings = Vec::with_capacity(p.mappings);
+    let mappings = match p.mix {
+        Mix::Stress => stress_mappings(&mut rng, &items, &audience_ids, p.mappings),
+        Mix::Realistic => realistic_mappings(&mut rng, &items, &audience_ids, p.mappings),
+    };
+
+    Work {
+        story: Story {
+            schema_version: "0.0.0-s0".into(),
+            title: "S0 生成データ（計測用）".into(),
+            note: format!("terastory-core sample::generate seed={} mix={:?}", p.seed, p.mix),
+        },
+        characters: Characters { characters },
+        audience: Audience {
+            divisions,
+            shots,
+            understandings,
+            foreshadow,
+        },
+        stage: Stage { items },
+        mapping: Mappings { mappings },
+    }
+}
+
+/// Stress: 従来の分布。stage の項目の約 92% に 1 本、残りを 2 本目に回して合計 n 本。
+/// audience 側は stage の順に近い位置（±3%）を選び、ときどき（4%）全体から選んで反転を作る。種類は一様。
+fn stress_mappings(rng: &mut Rng, items: &[StageItem], audience_ids: &[(String, bool)], n: usize) -> Vec<Mapping> {
+    let total_a = audience_ids.len();
+    let mut mappings = Vec::with_capacity(n);
+    if total_a == 0 {
+        return mappings;
+    }
     let mut m = 0usize;
     let mut k = 0usize;
-    while m < p.mappings && !items.is_empty() {
+    while m < n && !items.is_empty() {
         let si = k % items.len();
         k += 1;
         if k <= items.len() && rng.chance(8) {
@@ -465,22 +526,122 @@ pub fn generate(p: &Params) -> Work {
         });
         m += 1;
     }
+    mappings
+}
 
-    Work {
-        story: Story {
-            schema_version: "0.0.0-s0".into(),
-            title: "S0 生成データ（計測用）".into(),
-            note: format!("terastory-core sample::generate seed={}", p.seed),
-        },
-        characters: Characters { characters },
-        audience: Audience {
-            divisions,
-            shots,
-            understandings,
-            foreshadow,
-        },
-        stage: Stage { items },
-        mapping: Mappings { mappings },
+/// Realistic: same（75%）は別々の stage の項目から同じ時間位置（`anchor_index`）へ1本ずつ。
+/// 残り（近傍 15%・遠い 10%）は、same の無い項目に1本ずつ（前後どちらへも）、余りは same のある項目の
+/// 2本目（後ろへだけ。配置の基準＝最も早い写像先を same のまま保つ）。
+fn realistic_mappings(
+    rng: &mut Rng,
+    items: &[StageItem],
+    audience_ids: &[(String, bool)],
+    n: usize,
+) -> Vec<Mapping> {
+    let n_items = items.len();
+    let total_a = audience_ids.len();
+    if n_items == 0 || total_a == 0 {
+        return Vec::new();
+    }
+    let n_same = (n * 75 / 100).min(n_items);
+    let rest = n - n_same;
+    let n_far = rest * 10 / 25;
+    let n_near = rest - n_far;
+    let has_same = |si: usize| (si + 1) * n_same / n_items > si * n_same / n_items;
+
+    // (stage の添字, audience の添字, 種類)
+    let mut out: Vec<(usize, usize, &str)> = Vec::with_capacity(n);
+    let mut used: std::collections::HashSet<(usize, usize)> = std::collections::HashSet::new();
+    let mut orphans = Vec::new();
+    for si in 0..n_items {
+        if has_same(si) {
+            let ai = anchor_index(si, n_items, total_a);
+            used.insert((si, ai));
+            out.push((si, ai, "same"));
+        } else {
+            orphans.push(si);
+        }
+    }
+    // 近傍と遠いの並びを種で混ぜる（Fisher–Yates）
+    let mut cats: Vec<bool> = std::iter::repeat_n(false, n_near).chain(std::iter::repeat_n(true, n_far)).collect();
+    for i in (1..cats.len()).rev() {
+        let j = rng.below(i + 1);
+        cats.swap(i, j);
+    }
+    for (j, &far) in cats.iter().enumerate() {
+        let (si, both_ways) = match orphans.get(j) {
+            Some(&si) => (si, true),
+            None if n_same > 0 => {
+                // same があり、後ろに遠い写像の入る余地がある項目（無ければ same のある項目）
+                let start = rng.below(n_items);
+                let roomy = |si: usize| has_same(si) && anchor_index(si, n_items, total_a) + FAR_MIN < total_a;
+                let si = (0..n_items)
+                    .map(|k| (start + k) % n_items)
+                    .find(|&si| roomy(si))
+                    .or_else(|| (0..n_items).map(|k| (start + k) % n_items).find(|&si| has_same(si)))
+                    .unwrap_or(start);
+                (si, false)
+            }
+            None => (rng.below(n_items), true),
+        };
+        let anchor = anchor_index(si, n_items, total_a);
+        let pick_target = |rng: &mut Rng| {
+            if far { far_target(rng, anchor, total_a, both_ways) } else { near_target(rng, anchor, total_a, both_ways) }
+        };
+        let mut ai = pick_target(rng);
+        let mut tries = 0;
+        while used.contains(&(si, ai)) && tries < 16 {
+            ai = pick_target(rng);
+            tries += 1;
+        }
+        used.insert((si, ai));
+        let kind = if far { rng.pick(FAR_KINDS) } else { rng.pick(NEAR_KINDS) };
+        out.push((si, ai, kind));
+    }
+    out.sort_by_key(|&(si, ai, _)| (si, ai));
+    out.into_iter()
+        .enumerate()
+        .filter_map(|(m, (si, ai, kind))| {
+            let item = items.get(si)?;
+            let (aid, _) = audience_ids.get(ai)?;
+            let note = if kind == "same" { String::new() } else { rng.pick(MAP_NOTES).to_string() };
+            Some(Mapping {
+                id: format!("m{m:04}"),
+                stage: item.id.clone(),
+                audience: aid.clone(),
+                kind: kind.to_string(),
+                note,
+            })
+        })
+        .collect()
+}
+
+/// 近傍（1〜3 スロット）。`both_ways` が偽なら後ろへだけ（入らなければ前へ）。
+fn near_target(rng: &mut Rng, anchor: usize, total_a: usize, both_ways: bool) -> usize {
+    let d = 1 + rng.below(3);
+    let back = both_ways && rng.chance(50);
+    let later = anchor + d < total_a;
+    let earlier = anchor >= d;
+    if (back && earlier) || !later {
+        anchor.saturating_sub(d)
+    } else {
+        anchor + d
+    }
+}
+
+/// 遠い（`FAR_MIN` スロット以上）。`both_ways` が偽なら後ろ（回想・開示）を優先する。
+fn far_target(rng: &mut Rng, anchor: usize, total_a: usize, both_ways: bool) -> usize {
+    let later = anchor + FAR_MIN < total_a;
+    let earlier = anchor >= FAR_MIN;
+    let back = both_ways && earlier && (!later || rng.chance(30));
+    if later && !back {
+        anchor + FAR_MIN + rng.below(total_a - anchor - FAR_MIN)
+    } else if earlier {
+        rng.below(anchor - FAR_MIN + 1)
+    } else if anchor * 2 < total_a {
+        total_a - 1
+    } else {
+        0
     }
 }
 
@@ -560,6 +721,86 @@ mod tests {
             assert!(stage.contains(&m.stage), "{}", m.stage);
             assert!(aud.contains(&m.audience), "{}", m.audience);
         }
+    }
+
+    /// 写像ごとに (stage の添字, audience の添字, 種類) を返す（添字は S 順・A 順）。
+    fn mapping_positions(w: &Work) -> Vec<(usize, usize, String)> {
+        let mut aud: Vec<(&str, u32)> = w
+            .audience
+            .shots
+            .iter()
+            .map(|s| (s.id.as_str(), s.akey))
+            .chain(w.audience.understandings.iter().map(|u| (u.id.as_str(), u.akey)))
+            .collect();
+        aud.sort_by_key(|a| a.1);
+        let ai: std::collections::HashMap<&str, usize> = aud.iter().enumerate().map(|(i, a)| (a.0, i)).collect();
+        let si: std::collections::HashMap<&str, usize> =
+            w.stage.items.iter().enumerate().map(|(i, s)| (s.id.as_str(), i)).collect();
+        w.mapping
+            .mappings
+            .iter()
+            .map(|m| (si[m.stage.as_str()], ai[m.audience.as_str()], m.kind.clone()))
+            .collect()
+    }
+
+    #[test]
+    fn realistic_mix_ratios() {
+        let p = Params::default();
+        assert_eq!(p.mix, Mix::Realistic);
+        let w = generate(&p);
+        let n_stage = w.stage.items.len();
+        let n_aud = w.audience.shots.len() + w.audience.understandings.len();
+        let pos = mapping_positions(&w);
+        let total = pos.len();
+        assert_eq!(total, p.mappings);
+        let dist = |s: usize, a: usize| a.abs_diff(anchor_index(s, n_stage, n_aud));
+        let same = pos.iter().filter(|(s, a, k)| k == "same" && dist(*s, *a) == 0).count();
+        let near = pos
+            .iter()
+            .filter(|(s, a, k)| NEAR_KINDS.contains(&k.as_str()) && (1..=3).contains(&dist(*s, *a)))
+            .count();
+        let far = pos
+            .iter()
+            .filter(|(s, a, k)| FAR_KINDS.contains(&k.as_str()) && dist(*s, *a) >= FAR_MIN)
+            .count();
+        // 75% / 15% / 10%（3,000 本なら 2,250 / 450 / 300）
+        assert_eq!(same * 100, total * 75, "same={same}");
+        assert_eq!(near * 100, total * 15, "near={near}");
+        assert_eq!(far * 100, total * 10, "far={far}");
+        // 同じ組（stage, audience）を二重に作らない
+        let uniq: std::collections::HashSet<_> = pos.iter().map(|(s, a, _)| (*s, *a)).collect();
+        assert_eq!(uniq.len(), total);
+        // same のある項目では、最も早い写像先が same（配置の基準が同じ時間位置になる）
+        let mut first: std::collections::HashMap<usize, (usize, &str)> = std::collections::HashMap::new();
+        for (s, a, k) in &pos {
+            let e = first.entry(*s).or_insert((*a, k.as_str()));
+            if *a < e.0 {
+                *e = (*a, k.as_str());
+            }
+        }
+        let anchored_same = first.values().filter(|(_, k)| *k == "same").count();
+        assert_eq!(anchored_same, same);
+    }
+
+    #[test]
+    fn stress_mix_is_uniform() {
+        let p = Params { mix: Mix::Stress, ..Params::default() };
+        let w = generate(&p);
+        assert_eq!(w.mapping.mappings.len(), p.mappings);
+        let n_stage = w.stage.items.len();
+        let n_aud = w.audience.shots.len() + w.audience.understandings.len();
+        let pos = mapping_positions(&w);
+        let total = pos.len();
+        // 種類は6種からほぼ一様（same は 1/6 前後）
+        let same = pos.iter().filter(|(_, _, k)| k == "same").count();
+        assert!((total * 10 / 100..=total * 25 / 100).contains(&same), "same={same}");
+        // 同じ時間位置の same は少ない（Realistic の 75% と違う）
+        let aligned = pos
+            .iter()
+            .filter(|(s, a, k)| k == "same" && *a == anchor_index(*s, n_stage, n_aud))
+            .count();
+        assert!(aligned * 100 < total * 10, "aligned={aligned}");
+        assert_ne!(generate(&p), generate(&Params::default()));
     }
 
     #[test]

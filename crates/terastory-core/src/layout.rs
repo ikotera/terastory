@@ -7,6 +7,8 @@
 //! 3. 写像の無い Stage の項目は、S 順で直前の Stage の項目の行の後ろに行を足して置く。
 //!
 //! 出力は画面がそのまま描ける形（列・行数・ノード・帯・エッジ）。フロントエンドは座標の計算と描画だけを行う。
+//! 「行」は時間のスロット、「列」はレーンの意味で、画面の向き（縦・横。R-052）には依存しない。
+//! 写像の種類と説明は文字のノードにせず、写像のエッジに持たせる（タイムラインには出さず、ポップアップにだけ出す）。
 
 use std::collections::HashMap;
 
@@ -43,7 +45,6 @@ pub struct Column {
 pub enum NodeKind {
     Shot,
     Understanding,
-    MapNote,
     World,
     Character,
 }
@@ -73,13 +74,29 @@ pub struct Band {
     pub body: String,
 }
 
-/// ノードの添字の対。写像なら (stage, audience)、相互作用なら (from, to)。
+/// ノードの添字の対（相互作用: (from, to)）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Edge {
     pub a: u32,
     pub b: u32,
-    /// 写像: Understanding への写像なら true（ブルーの点線）、Shot への写像なら false（グレーの点線）
+    /// 相互作用では使わない（常に false）
     pub blue: bool,
+}
+
+/// 写像のエッジ（stage の項目のノード a → audience の項目のノード b）。
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MapEdge {
+    /// 写像の ID
+    pub id: String,
+    /// stage の項目のノード
+    pub a: u32,
+    /// audience の項目のノード
+    pub b: u32,
+    /// Understanding への写像なら true（ブルーの点線）、Shot への写像なら false（グレーの点線）
+    pub blue: bool,
+    /// same／appearance／misread／hidden／reveal／irony（画面ではポップアップにだけ出す）
+    pub kind: String,
+    pub note: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -88,7 +105,7 @@ pub struct ViewModel {
     pub rows: u32,
     pub nodes: Vec<Node>,
     pub bands: Vec<Band>,
-    pub map_edges: Vec<Edge>,
+    pub map_edges: Vec<MapEdge>,
     pub interactions: Vec<Edge>,
     /// 順序が反転している写像の組の数（A 順と S 順の食い違い。data-model §7）
     pub inversions: u64,
@@ -230,10 +247,8 @@ pub fn layout_by_audience(work: &Work) -> ViewModel {
         });
     }
     let mut interactions = Vec::new();
-    let mut stage_row: HashMap<&str, u32> = HashMap::new();
     for (it, &(p, k)) in stage.iter().zip(&placed) {
         let r = row_of(p, k);
-        stage_row.insert(it.id.as_str(), r);
         let c = lane_col.get(it.lane.as_str()).copied().unwrap_or(4);
         let a = nodes.len() as u32;
         node_of.insert(it.id.as_str(), a);
@@ -264,9 +279,8 @@ pub fn layout_by_audience(work: &Work) -> ViewModel {
         }
     }
 
-    // 写像のエッジと、Mapping 列のテキスト（stage の項目の行に1つ。埋まっていれば省く）
+    // 写像のエッジ（種類と説明はエッジに持たせる。Mapping のレーンに文字のノードは置かない）
     let mut map_edges = Vec::new();
-    let mut note_rows: HashMap<u32, ()> = HashMap::new();
     let aud_is_u: HashMap<&str, bool> = aud.iter().map(|a| (a.id, a.is_u)).collect();
     let mut pairs: Vec<(u32, u32)> = Vec::new(); // (A 位置, S 位置)
     let s_pos: HashMap<&str, u32> =
@@ -275,27 +289,16 @@ pub fn layout_by_audience(work: &Work) -> ViewModel {
         let (Some(&a), Some(&b)) = (node_of.get(m.stage.as_str()), node_of.get(m.audience.as_str())) else {
             continue;
         };
-        map_edges.push(Edge {
+        map_edges.push(MapEdge {
+            id: m.id.clone(),
             a,
             b,
             blue: aud_is_u.get(m.audience.as_str()).copied().unwrap_or(false),
+            kind: m.kind.clone(),
+            note: m.note.clone(),
         });
         if let (Some(&ap), Some(&sp)) = (aud_index.get(m.audience.as_str()), s_pos.get(m.stage.as_str())) {
             pairs.push((ap as u32, sp));
-        }
-        if !m.note.is_empty()
-            && let Some(&r) = stage_row.get(m.stage.as_str())
-            && note_rows.insert(r, ()).is_none()
-        {
-            nodes.push(Node {
-                id: m.id.clone(),
-                row: r,
-                col: 3,
-                kind: NodeKind::MapNote,
-                title: m.note.clone(),
-                body: format!("kind: {}\n{}", m.kind, m.note),
-                badge: String::new(),
-            });
         }
     }
 
@@ -397,7 +400,7 @@ pub fn count_inversions(mut pairs: Vec<(u32, u32)>) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sample::{Params, generate};
+    use crate::sample::{Mix, Params, generate};
 
     fn small() -> Work {
         generate(&Params {
@@ -460,10 +463,34 @@ mod tests {
 
     #[test]
     fn s0_scale_is_about_2000_rows() {
-        let w = generate(&Params::default());
+        let w = generate(&Params { mix: Mix::Stress, ..Params::default() });
         let vm = layout_by_audience(&w);
         assert!((1_900..=2_300).contains(&vm.rows), "rows = {}", vm.rows);
         assert_eq!(vm.map_edges.len(), 3_000);
+    }
+
+    #[test]
+    fn realistic_scale_and_mapping_fields() {
+        let w = generate(&Params::default());
+        let n_aud = (w.audience.shots.len() + w.audience.understandings.len()) as u32;
+        let vm = layout_by_audience(&w);
+        assert!((n_aud..=2_300).contains(&vm.rows), "rows = {}", vm.rows);
+        assert_eq!(vm.map_edges.len(), 3_000);
+        // 写像の種類はエッジに載り、same 以外には説明がある
+        assert!(vm.map_edges.iter().all(|e| !e.kind.is_empty() && (e.kind == "same") == e.note.is_empty()));
+        // Mapping のレーン（列 3）に文字のノードを置かない
+        assert!(vm.nodes.iter().all(|n| n.col != 3));
+        // 写像の大半（same の 75%）は、stage の項目が写像先の audience の項目と同じ行にある
+        let same_row = vm
+            .map_edges
+            .iter()
+            .filter(|e| e.kind == "same")
+            .filter(|e| {
+                let (Some(a), Some(b)) = (vm.nodes.get(e.a as usize), vm.nodes.get(e.b as usize)) else { return false };
+                a.row >= b.row && a.row <= b.row + 3
+            })
+            .count();
+        assert!(same_row * 100 >= vm.map_edges.len() * 70, "same_row = {same_row}");
     }
 
     #[test]

@@ -1,8 +1,10 @@
 //! terastory の CLI。
 //!
-//! - `terastory gen-sample <出力フォルダ>`: S0 の計測用の生成データ（人物 50・約 2,000 行・写像 3,000）を
-//!   1作品＝1フォルダの JSON で書く。出力はスクラッチ（`$TMPDIR`）に置く（リポジトリに入れない）
-//! - `terastory layout <作品フォルダ>`: 配置の結果の要約（行数・ノード数・エッジ数・反転の数）
+//! - `terastory gen-sample [--stress] <出力フォルダ>`: S0 の計測用の生成データ（人物 50・約 2,000 行・写像 3,000）を
+//!   1作品＝1フォルダの JSON で書く。写像の分布は既定が現実的な分布（Realistic）、`--stress` で従来の一様に近い
+//!   ランダム。出力はスクラッチ（`$TMPDIR`）に置く（リポジトリに入れない）
+//! - `terastory layout <作品フォルダ> [--json <出力>]`: 配置の結果の要約（行数・ノード数・エッジ数・反転の数）。
+//!   `--json` で画面に渡す配置の結果（ViewModel）を書く（ブラウザーでの画面の確認用）
 //! - `terastory --version`
 
 use std::path::PathBuf;
@@ -12,7 +14,7 @@ use std::time::Instant;
 use terastory_core::{layout, sample};
 
 fn usage() -> ExitCode {
-    eprintln!("Usage: terastory gen-sample <dir> | layout <dir> | --version");
+    eprintln!("Usage: terastory gen-sample [--stress] <dir> | layout <dir> [--json <out>] | --version");
     ExitCode::from(2)
 }
 
@@ -24,14 +26,18 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Some("gen-sample") => {
-            let Some(dir) = args.get(1).map(PathBuf::from) else { return usage() };
+            let stress = args.iter().any(|a| a == "--stress");
+            let Some(dir) = args.iter().skip(1).find(|a| !a.starts_with("--")).map(PathBuf::from) else {
+                return usage();
+            };
             let t = Instant::now();
-            let work = sample::generate(&sample::Params::default());
+            let mix = if stress { sample::Mix::Stress } else { sample::Mix::Realistic };
+            let work = sample::generate(&sample::Params { mix, ..sample::Params::default() });
             if let Err(e) = sample::write_folder(&work, &dir) {
                 eprintln!("terastory: {e}");
                 return ExitCode::FAILURE;
             }
-            println!("wrote {} in {:.1} ms", dir.display(), t.elapsed().as_secs_f64() * 1000.0);
+            println!("wrote {} ({mix:?}) in {:.1} ms", dir.display(), t.elapsed().as_secs_f64() * 1000.0);
             ExitCode::SUCCESS
         }
         Some("layout") => {
@@ -51,6 +57,13 @@ fn main() -> ExitCode {
             let t = Instant::now();
             let json = serde_json::to_string(&vm).unwrap_or_default();
             let ser_ms = t.elapsed().as_secs_f64() * 1000.0;
+            if let Some(i) = args.iter().position(|a| a == "--json") {
+                let Some(out) = args.get(i + 1) else { return usage() };
+                if let Err(e) = std::fs::write(out, &json) {
+                    eprintln!("terastory: {out}: {e}");
+                    return ExitCode::FAILURE;
+                }
+            }
             println!(
                 "columns={} rows={} nodes={} bands={} map_edges={} interactions={} inversions={} read_ms={read_ms:.1} layout_ms={layout_ms:.1} viewmodel_json_bytes={} serialize_ms={ser_ms:.1}",
                 vm.columns.len(),

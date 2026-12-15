@@ -36,11 +36,23 @@ jobs:
             .
             experiments/s0/tauri
 
-      - name: 例題データを生成
+      - name: 例題データを生成（Realistic・Stress）
         run: |
           cargo build --release --locked -p terastory-cli
           target/release/terastory gen-sample "$RUNNER_TEMP/sample.terastory"
-          ls "$RUNNER_TEMP/sample.terastory" | head
+          target/release/terastory gen-sample --stress "$RUNNER_TEMP/sample-stress.terastory"
+          mkdir -p views
+          target/release/terastory layout "$RUNNER_TEMP/sample.terastory" --json views/view-realistic.json
+          target/release/terastory layout "$RUNNER_TEMP/sample-stress.terastory" --json views/view-stress.json
+          ls -l views
+
+      # 画面の確認用（ブラウザーで ui/ を静的に開くときの配置の結果。docs/s0/user-check.md）
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sample-views
+          path: views/*.json
+          retention-days: 14
+          if-no-files-found: error
 
       - name: Tauri 試作をリリースビルド
         working-directory: experiments/s0/tauri
@@ -53,6 +65,7 @@ jobs:
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" out
           cp "experiments/s0/tauri/target/release/${BIN_NAME}" "$APP/Contents/MacOS/${BIN_NAME}"
           cp -R "$RUNNER_TEMP/sample.terastory" "$APP/Contents/Resources/sample.terastory"
+          cp -R "$RUNNER_TEMP/sample-stress.terastory" "$APP/Contents/Resources/sample-stress.terastory"
           cat > "$APP/Contents/Info.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
